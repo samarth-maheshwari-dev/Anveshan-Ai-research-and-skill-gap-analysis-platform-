@@ -22,7 +22,7 @@
 
 ## 🎬 Demo
 
-https://github.com/samarth-maheshwari-dev/Anveshan-Ai-research-and-skill-gap-analysis-platform-/raw/main/docs/assets/anveshan-demo.mp4
+https://github.com/user-attachments/assets/9d1fea14-8628-4af9-a20a-9e8e4b0b6f0f
 
 > Video not playing? [▶️ Watch / download the demo](docs/assets/anveshan-demo.mp4)
 
