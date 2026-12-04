@@ -2,19 +2,19 @@
 
 # 🔎 Anveshan
 
-### Ask a question. Get a research report you can actually trust.
+### Research you can trust. Skills you can prove.
 
-**Every claim shows its source. Weak evidence is called weak. No AI key needed.**
+**An open-source AI platform for evidence-based research and skill gap analysis.**
+Every claim shows its source · Every skill gap comes from real job research · No AI key needed
 
 [![Java](https://img.shields.io/badge/Java-21-orange?logo=openjdk&logoColor=white)](#-tech-stack)
 [![Spring Boot](https://img.shields.io/badge/Spring_Boot-4.1-6DB33F?logo=springboot&logoColor=white)](#-tech-stack)
 [![Next.js](https://img.shields.io/badge/Next.js-16-black?logo=nextdotjs&logoColor=white)](#-tech-stack)
 [![PostgreSQL](https://img.shields.io/badge/PostgreSQL-17_+_pgvector-4169E1?logo=postgresql&logoColor=white)](#-tech-stack)
-[![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178C6?logo=typescript&logoColor=white)](#-tech-stack)
-[![Docker](https://img.shields.io/badge/Docker-Compose-2496ED?logo=docker&logoColor=white)](#-run-it-in-5-minutes)
-[![Cost](https://img.shields.io/badge/cost-%E2%82%B90-brightgreen)](#-why-its-free)
+[![Docker](https://img.shields.io/badge/Docker-Compose-2496ED?logo=docker&logoColor=white)](#-quick-start)
+[![PRs welcome](https://img.shields.io/badge/PRs-welcome-brightgreen)](#-contributing)
 
-[Demo](#-demo) · [How it works](#%EF%B8%8F-how-it-works) · [Features](#-features) · [Run it](#-run-it-in-5-minutes) · [Roadmap](#-roadmap)
+[Demo](#-demo) · [Features](#-features) · [Quick start](#-quick-start) · [Architecture](#-architecture) · [Contributing](#-contributing) · [Roadmap](#-roadmap)
 
 </div>
 
@@ -24,231 +24,169 @@
 
 https://github.com/user-attachments/assets/9d1fea14-8628-4af9-a20a-9e8e4b0b6f0f
 
-> Video not playing? [▶️ Watch / download the demo](docs/assets/anveshan-demo.mp4)
-
 ---
 
 ## 🤔 What is Anveshan?
 
-*Anveshan* (अन्वेषण) means **"exploration / research"** in Hindi.
+*Anveshan* (अन्वेषण) means **"exploration"** in Hindi. It does two things:
 
-Most AI tools give you a confident answer and no way to check it. Anveshan works like a careful research assistant:
+| | **🔬 Research** | **🎯 Skill Gap Analysis** |
+|---|---|---|
+| **You give** | A question | A target job role — *any* role: developer, AI engineer, HR manager, marketer… |
+| **It does** | Searches real sources, extracts facts with exact quotes, cross-checks them | Researches what employers ask for today, compares it with your resume and self-rating |
+| **You get** | A cited report where every claim is labelled ✅ Supported · ⚠️ Weak · ⚔️ Conflicting · ❓ No source | A step-by-step roadmap (like roadmap.sh) of what to learn next and how to prove it |
 
-1. 🔍 It **searches** real sources — research papers, Wikipedia, GitHub, the web.
-2. 📖 It **reads** them and pulls out short facts, each tied to the **exact sentence** it came from.
-3. ✅ It **cross-checks** every fact against other sources and labels it honestly.
-4. 📝 It **writes a report** where every sentence has a numbered citation you can click.
-
-| Label | Meaning |
-|---|---|
-| ✅ **Supported** | A different, credible source agrees |
-| ⚠️ **Weak evidence** | Only one source, or a low-credibility one |
-| ⚔️ **Conflicting** | Sources disagree — shown in a Conflicts section |
-| ❓ **No source** | Nothing could confirm it — listed as an open question |
-
-These labels are decided by **fixed rules in code**, never by the AI.
-
-**Who is it for?** Students writing papers, anyone researching a topic, and (coming soon) people who want to prove their skills with real evidence instead of a resume line.
-
----
-
-## ⚙️ How it works
-
-```mermaid
-flowchart LR
-    A[💬 Your question] --> B[🧭 AI plan<br/>you edit & approve]
-    B --> C[🔍 Search<br/>8 free sources]
-    C --> D[📖 Read<br/>clean text + credibility]
-    D --> E[✂️ Extract facts<br/>exact quotes]
-    E --> F[✅ Verify<br/>trust labels]
-    F --> G[📝 Cited report<br/>PDF / Markdown]
-```
-
-You stay in control: **nothing runs until you approve the plan**, and you can pause, skip a source or stop at any time.
+**The core idea:** the AI only *reads and writes*. Trust labels, skill levels, rankings and roadmap order are computed by **plain code with fixed rules**, so the results are explainable and repeatable.
 
 ---
 
 ## ✨ Features
 
-<table>
-<tr>
-<td width="50%" valign="top">
+**Research**
+- 🧭 **Plan first** — the AI breaks your question into sub-questions; you edit and approve before anything runs.
+- 🔍 **8 free sources** — OpenAlex, Semantic Scholar, arXiv, Crossref, Wikipedia, GitHub, Tavily, SearXNG. Retracted papers are dropped automatically.
+- ✅ **Honest trust labels** — each fact quotes its source exactly and is checked against *other* sources.
+- 📺 **Live Room** — watch the research run; pause, skip a source or stop at any time.
+- 📝 **Report Studio** — rich-text editor, clickable citations, versions, simplify / expand / translate to Hindi, export to **PDF** or **Markdown**.
 
-### 🧭 Plan before you spend
-The AI splits your question into 1–8 sub-questions. Edit, reorder, delete, add, or ask for a new plan ("focus on India"). A live estimate shows time and AI requests.
-
-### 🔍 Search 8 sources at once
-OpenAlex, Semantic Scholar, arXiv, Crossref, Wikipedia, GitHub, Tavily and a built-in SearXNG. Duplicates removed and ranked locally. **Retracted papers are dropped automatically.**
-
-### 📺 Live Room
-Watch the research happen — steps, sources found, conflicts, live log. Close the tab, come back later; it kept going.
-
-</td>
-<td width="50%" valign="top">
-
-### ✅ Honest trust labels
-Every fact quotes its source exactly (position found by code, not trusted from the AI) and is checked against *other* sources.
-
-### 📝 Report Studio
-Rich-text editing, citations that renumber themselves, click any citation to see the highlighted source passage. AI can simplify, expand or **translate to Hindi**. Every save is a version.
-
-### 📊 Report at a glance
-Key findings, evidence donut, top sources, source types & years, and a report map. Download as **PDF** (with Hindi font) or **Markdown**.
-
-</td>
-</tr>
-</table>
+**Skill Gap Analysis**
+- 🎯 **Any role, always current** — the required skills come from fresh job-market research, so new tools and trends show up automatically.
+- 📄 **Resume evidence** — upload a PDF/DOCX; skills are matched by code (no AI) and marked *"Claimed, not verified"*.
+- 🗺 **Interactive roadmap** — ordered by prerequisites; click any step for what it is, what to learn, why you need it and a *"Prove it"* task.
+- ⚡ **Instant for popular roles** — a role researched recently is reused, so it costs no time and no AI tokens.
 
 ---
 
-## 💸 Why it's free
+## 🚀 Quick start
 
-- **You don't bring an AI key.** One built-in gateway calls free AI endpoints (Gemini, Groq, freellmapi) with automatic fallback.
-- **Embeddings run inside the backend** (multilingual-e5-small via ONNX) — no paid API.
-- **Searching, ranking, labelling and scoring are done by code**, so the AI is called only where it's needed.
-- Fair use: **5 researches per user per day**.
+**Requirements:** [Docker Desktop](https://www.docker.com/products/docker-desktop/) (running) · Git · ~4 GB free RAM. On Windows, use Git Bash.
+
+```bash
+git clone https://github.com/samarth-maheshwari-dev/Anveshan-Ai-research-and-skill-gap-analysis-platform-.git anveshan
+cd anveshan/infra
+cp .env.example .env            # then set PG_PASSWORD and SEARXNG_SECRET (any random strings)
+docker compose up -d --build --wait
+bash smoke-test.sh              # expect: ALL SMOKE CHECKS PASSED
+```
+
+Open **http://localhost:3000** 🎉 The first build takes a few minutes, because it downloads the embedding model.
+
+<details>
+<summary><b>🔑 Keys and sign-in (free)</b></summary>
+
+Put your keys in a plain text file **outside the repo**, then set its path as `OAUTH_ENV_FILE` in `infra/.env`:
+
+```env
+GEMINI_API_KEY=...          # free at aistudio.google.com — the main AI model
+TAVILY_API_KEY=...          # free at tavily.com — web search (optional)
+GOOGLE_CLIENT_ID=...        # sign in with Google
+GOOGLE_CLIENT_SECRET=...
+GITHUB_CLIENT_ID=...        # and/or sign in with GitHub
+GITHUB_CLIENT_SECRET=...
+```
+
+OAuth callback URLs: `http://localhost:8080/login/oauth2/code/google` and `http://localhost:8080/login/oauth2/code/github`.
+If a key is left blank, that service is simply skipped. Keys are never logged or sent to the browser.
+
+</details>
+
+<details>
+<summary><b>🛑 Stop, update, back up</b></summary>
+
+```bash
+docker compose down                               # stop (add -v to also delete data)
+git pull && docker compose up -d --build --wait   # update
+docker compose --profile backup run --rm backup   # database backup
+```
+</details>
 
 ---
 
-## 🛠 Tech stack
+## 🏗 Architecture
+
+```mermaid
+flowchart LR
+    W[Next.js web app] -->|REST + SSE| A[Spring Boot API]
+    A --> DB[(PostgreSQL + pgvector)]
+    A --> G[LLM Gateway<br/>Gemini → Groq → fallback]
+    A --> S[8 search sources]
+    A --> E[ONNX embeddings<br/>in-process]
+```
+
+A **modular monolith** (Spring Modulith). Each module owns its tables and talks to the others only through a public `api` package or events, and a test enforces this.
+
+```
+apps/api/   Spring Boot backend — modules: identity · llm · research · sources · report · skills · …
+apps/web/   Next.js frontend (App Router, TypeScript, TanStack Query, shadcn/ui)
+infra/      Docker Compose, smoke test, backups
+```
+
+### 🛠 Tech stack
 
 | Layer | Technology |
 |---|---|
-| **Backend** | Java 21 · Spring Boot 4.1 · Spring Modulith (modular monolith) |
-| **AI** | Built-in LLM gateway with circuit breaker & fallback · JSON-schema validated output |
-| **Embeddings** | multilingual-e5-small · ONNX Runtime (in-process, CPU) |
-| **Database** | PostgreSQL 17 + pgvector · Flyway migrations |
-| **Frontend** | Next.js 16 (App Router) · TypeScript strict · Tailwind v4 · shadcn/ui · TanStack Query |
-| **Testing** | JUnit 5 · Testcontainers · WireMock · Vitest · Playwright |
-| **DevOps** | Docker Compose · GitHub Actions |
-
-<details>
-<summary><b>📁 Project structure</b></summary>
-
-```
-apps/
-├── api/    Spring Boot backend — one module per package under dev.anveshan
-│           (identity, llm, research, sources, report, knowledge, skills,
-│            team, notify, search, export, shared)
-└── web/    Next.js frontend
-infra/
-├── compose.yml      Postgres (pgvector) + API + Web + SearXNG
-├── smoke-test.sh    checks a running stack
-└── backup/run.sh    pg_dump backup with verify + 14-day rotation
-.github/workflows/   CI: api.yml, web.yml, stack.yml
-```
-</details>
+| Backend | Java 21 · Spring Boot 4.1 · Spring Modulith · JobRunr · Flyway |
+| AI | Built-in LLM gateway (fallback chain, circuit breaker, JSON-schema validated output) |
+| Data | PostgreSQL 17 + pgvector · multilingual-e5-small embeddings via ONNX Runtime |
+| Frontend | Next.js 16 · TypeScript (strict) · Tailwind v4 · shadcn/ui · TanStack Query |
+| Testing | JUnit 5 · Testcontainers · WireMock · Vitest · Playwright |
+| CI | GitHub Actions (backend, frontend and full-stack Docker checks) |
 
 ---
 
-## 🚀 Run it in 5 minutes
+## 🤝 Contributing
 
-**You need:** [Docker Desktop](https://www.docker.com/products/docker-desktop/) (running) and Git Bash on Windows.
+Contributions of every size are welcome: bug fixes, new search sources, UI polish, docs, tests.
 
-```bash
-git clone https://github.com/samarth-maheshwari-dev/Anveshan-Ai-research-and-skill-gap-analysis-platform-.git
-cd Anveshan-Ai-research-and-skill-gap-analysis-platform-/infra
-cp .env.example .env          # set PG_PASSWORD and OAUTH_ENV_FILE
-docker compose up -d --build --wait
-bash smoke-test.sh            # expect: ALL SMOKE CHECKS PASSED
-```
+1. **Find something to work on** — open [issues](../../issues), or open a new one describing your idea first for bigger changes.
+2. **Fork and branch** — `git checkout -b feat/short-name`.
+3. **Set up for development** (JDK 21, Node 24, pnpm 10, Docker):
+   ```bash
+   bash apps/api/scripts/fetch-model.sh             # one-time, embedding model
+   cd apps/api && ./mvnw verify                      # backend build + tests
+   pnpm -C apps/web install && pnpm -C apps/web dev  # frontend on :3000
+   ```
+4. **Before you open a PR**, make sure these pass:
+   ```bash
+   cd apps/api && ./mvnw verify
+   pnpm -C apps/web typecheck && pnpm -C apps/web lint && pnpm -C apps/web test
+   ```
+5. **Open a pull request** with a [Conventional Commit](https://www.conventionalcommits.org/) title, e.g. `feat(sources): add PubMed search`.
 
-Open **http://localhost:3000** 🎉
+**Project rules (short version)**
+- Every change ships with tests. Tests never call real AI providers; they use WireMock stubs.
+- Every AI call goes through `LlmGateway`. AI output is untrusted: it is parsed into a typed record and validated.
+- Labels, levels, scores and ordering are computed by code, never decided by the AI.
+- SQL is always scoped to the owner (`owner_id = :me`), and an unknown id returns 404.
+- The UI uses design tokens only (no hard-coded colours), and every status has an icon and a word.
+- The database schema changes only through a new Flyway migration.
 
-<details>
-<summary><b>🔑 API keys & sign-in setup</b></summary>
-
-Keys live in a file **outside the repo** — set its path as `OAUTH_ENV_FILE` in `infra/.env`.
-
-| Key | Needed for |
-|---|---|
-| `GEMINI_API_KEY` | Main AI model (free tier) |
-| `TAVILY_API_KEY` | Web search (free tier) |
-| `GROQ_API_KEY`, `FREELLMAPI_KEY` | Optional extra AI fallbacks |
-| `SEMANTIC_SCHOLAR_API_KEY`, `OPENALEX_API_KEY` | Optional, higher search limits |
-| `GOOGLE_CLIENT_ID/SECRET`, `GITHUB_CLIENT_ID/SECRET` | Sign in with Google / GitHub |
-
-A blank key just means that service is skipped.
-OAuth redirect URIs: `http://localhost:8080/login/oauth2/code/google` and `.../github`.
-
-</details>
-
-<details>
-<summary><b>👩‍💻 Develop locally</b></summary>
-
-**You need:** JDK 21, Node 24, pnpm 10, Docker Desktop.
-
-```bash
-bash apps/api/scripts/fetch-model.sh     # one-time, ~490 MB embedding model
-
-cd apps/api && ./mvnw verify             # backend build + all tests
-./mvnw spring-boot:test-run              # run backend
-
-pnpm -C apps/web install
-pnpm -C apps/web dev                     # http://localhost:3000
-pnpm -C apps/web typecheck && pnpm -C apps/web lint && pnpm -C apps/web test
-```
-
-```bash
-docker compose --profile backup run --rm backup   # backup
-docker compose down                               # stop (add -v to delete data)
-```
-</details>
+🔐 **Security issue?** Please report it privately through GitHub's *Security → Report a vulnerability*, not as a public issue.
 
 ---
 
 ## 🗺 Roadmap
 
-| Status | What |
+| Status | Feature |
 |---|---|
-| ✅ Done | Sign-in · AI planner · 8-source search · reading & credibility · fact extraction · trust labels · cited reports · Report Studio · Live Room · PDF/Markdown export · built-in free AI gateway · redesigned UI with charts |
-| 🔨 Next | **Ask the Report** — questions answered only from the report's own sources |
-| 📅 Planned | Sources Library · Knowledge Space (linked notes) · **Skill Proof Engine** · team workspace with faculty reviewer |
+| ✅ | Research engine: plan, search, read, extract, verify, cited report, Report Studio, PDF/Markdown export |
+| ✅ | Built-in free AI gateway (no user keys, 5 researches per user per day) |
+| ✅ | Skill Gap Analysis: target roles, required skills for any role, resume evidence, interactive roadmap |
+| 🔨 | Gap table and readiness score per role |
+| 📅 | GitHub repository scan as skill evidence |
+| 📅 | Project Defense: an AI viva on your own code |
+| 📅 | Sources library, knowledge space, team workspace with a reviewer |
 
-> **Skill Proof Engine (coming):** your skill level is calculated from real evidence — a viva on your own code, timed challenges, GitHub scans — not self-rating. Every level shows its evidence and a confidence score.
-
-<details>
-<summary><b>Detailed phase log (P00 – P17)</b></summary>
-
-| Phase | What | Status |
-|---|---|---|
-| P00–P02 | Accounts, monorepo + CI, Docker stack, health, backups | ✅ |
-| P03 | In-process embeddings (ONNX) | ✅ |
-| P04–P06 | Schema + Flyway, Google/GitHub login, SSRF-safe HTTP, log masking | ✅ |
-| P07–P08 | LLM gateway, frontend foundation | ✅ |
-| P09 | Durable run engine: pause / resume / stop, live events, crash recovery | ✅ |
-| P10 | Research form, AI planner, plan review | ✅ |
-| P11–P12 | 8-source search, reading & credibility | ✅ |
-| P13 | Claim extraction with exact quotes, verification, trust labels | ✅ |
-| P14 | Cited report, Live Room, dashboard | ✅ |
-| P15 | Report Studio: editing, versions, AI assist, find better sources | ✅ |
-| P16 | Built-in AI gateway — no user keys, daily limit | ✅ |
-| P16b | PDF + Markdown export ✅ · background export jobs | 🔨 |
-| P16c | Redesigned UI, charts, report map, faster & richer reports | ✅ |
-| P17 | Delete research ✅ · Ask the Report | 🔨 |
-
-</details>
-
----
-
-## 🔐 Security
-
-- 🔑 Sign in only via Google / GitHub; server-side sessions, CSRF and strict CORS.
-- 🙈 AI keys never leave the server — never logged, never returned, masked as `****`.
-- 🛡 Every user-supplied URL goes through an **SSRF guard** (private IPs blocked, DNS rebinding checked, redirects re-checked).
-- 🧪 Web page text is treated as **untrusted data** — a hidden "ignore previous instructions" can't add a claim, because every claim must quote the page exactly.
-- 🔒 All data is scoped to its owner in SQL; someone else's research returns 404.
-
-Found a security issue? Please open a **private security advisory** instead of a public issue.
+Want to help with one of these? Open an issue and say hi 👋
 
 ---
 
 <div align="center">
 
-**Built solo by [Samarth Maheshwari](https://github.com/samarth-maheshwari-dev)** · student project
+Made with ☕ by [Samarth Maheshwari](https://github.com/samarth-maheshwari-dev) and contributors.
 
-⭐ Star the repo if you find it useful!
+⭐ **If Anveshan helps you, star the repo — it helps others find it.**
 
-<sub>Reports are AI-assisted research drafts — verify before submitting them anywhere.</sub>
+<sub>Reports and roadmaps are AI-assisted drafts. Verify important facts before relying on them.</sub>
 
 </div>
