@@ -1107,6 +1107,303 @@
         "tags" : [ "run-controller" ]
       }
     },
+    "/api/v1/skills/resume" : {
+      "delete" : {
+        "operationId" : "deleteResume",
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Problem Details"
+          }
+        },
+        "tags" : [ "skills-controller" ]
+      },
+      "post" : {
+        "operationId" : "uploadResume",
+        "requestBody" : {
+          "content" : {
+            "multipart/form-data" : {
+              "schema" : {
+                "type" : "object",
+                "properties" : {
+                  "file" : {
+                    "type" : "string",
+                    "format" : "binary"
+                  }
+                },
+                "required" : [ "file" ]
+              }
+            }
+          }
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ResumeResult"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Problem Details"
+          }
+        },
+        "tags" : [ "skills-controller" ]
+      }
+    },
+    "/api/v1/skills/targets" : {
+      "get" : {
+        "operationId" : "targets",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/TargetList"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Problem Details"
+          }
+        },
+        "tags" : [ "skills-controller" ]
+      },
+      "post" : {
+        "operationId" : "createTarget",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CreateTargetRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/TargetSummary"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Problem Details"
+          }
+        },
+        "tags" : [ "skills-controller" ]
+      }
+    },
+    "/api/v1/skills/targets/{id}" : {
+      "delete" : {
+        "operationId" : "deleteTarget",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Problem Details"
+          }
+        },
+        "tags" : [ "skills-controller" ]
+      },
+      "get" : {
+        "operationId" : "target",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/TargetView"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Problem Details"
+          }
+        },
+        "tags" : [ "skills-controller" ]
+      }
+    },
+    "/api/v1/skills/targets/{id}/retry" : {
+      "post" : {
+        "operationId" : "retry",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/TargetSummary"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Problem Details"
+          }
+        },
+        "tags" : [ "skills-controller" ]
+      }
+    },
+    "/api/v1/skills/{skillId}/rating" : {
+      "delete" : {
+        "operationId" : "clearRating",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "skillId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Problem Details"
+          }
+        },
+        "tags" : [ "skills-controller" ]
+      },
+      "put" : {
+        "operationId" : "rate",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "skillId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/RatingRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Problem Details"
+          }
+        },
+        "tags" : [ "skills-controller" ]
+      }
+    },
     "/api/v1/templates" : {
       "get" : {
         "operationId" : "templates",
@@ -1335,6 +1632,17 @@
         },
         "required" : [ "topic" ]
       },
+      "CreateTargetRequest" : {
+        "type" : "object",
+        "properties" : {
+          "roleName" : {
+            "type" : "string",
+            "maxLength" : 120,
+            "minLength" : 0
+          }
+        },
+        "required" : [ "roleName" ]
+      },
       "EstimateView" : {
         "type" : "object",
         "properties" : {
@@ -1388,6 +1696,33 @@
           },
           "verdict" : {
             "type" : "string"
+          }
+        }
+      },
+      "FindingView" : {
+        "type" : "object",
+        "properties" : {
+          "claimId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "text" : {
+            "type" : "string"
+          }
+        }
+      },
+      "FoundSkill" : {
+        "type" : "object",
+        "properties" : {
+          "line" : {
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "skillId" : {
+            "type" : "string",
+            "format" : "uuid"
           }
         }
       },
@@ -1576,6 +1911,15 @@
           }
         }
       },
+      "RatingRequest" : {
+        "type" : "object",
+        "properties" : {
+          "rating" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }
+      },
       "RefreshStarted" : {
         "type" : "object",
         "properties" : {
@@ -1645,6 +1989,62 @@
           }
         }
       },
+      "RequiredSkillView" : {
+        "type" : "object",
+        "properties" : {
+          "category" : {
+            "type" : "string"
+          },
+          "claimIds" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string",
+              "format" : "uuid"
+            }
+          },
+          "confidence" : {
+            "type" : "string"
+          },
+          "evidence" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/SkillEvidenceView"
+            }
+          },
+          "label" : {
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "origin" : {
+            "type" : "string"
+          },
+          "priority" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "requiredLevel" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "selfRating" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "skillId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "soft" : {
+            "type" : "boolean"
+          },
+          "verifiedLevel" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }
+      },
       "Restored" : {
         "type" : "object",
         "properties" : {
@@ -1655,6 +2055,99 @@
             }
           },
           "version" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }
+      },
+      "ResumeResult" : {
+        "type" : "object",
+        "properties" : {
+          "fileName" : {
+            "type" : "string"
+          },
+          "skills" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/FoundSkill"
+            }
+          }
+        }
+      },
+      "RoadmapNodeView" : {
+        "type" : "object",
+        "properties" : {
+          "addedAsPrerequisite" : {
+            "type" : "boolean"
+          },
+          "category" : {
+            "type" : "string"
+          },
+          "description" : {
+            "type" : "string"
+          },
+          "findings" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/FindingView"
+            }
+          },
+          "label" : {
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "origin" : {
+            "type" : "string"
+          },
+          "position" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "prerequisites" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string",
+              "format" : "uuid"
+            }
+          },
+          "priority" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "progress" : {
+            "type" : "string"
+          },
+          "proofTask" : {
+            "type" : "string"
+          },
+          "requiredLevel" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "selfRating" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "skillId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "soft" : {
+            "type" : "boolean"
+          },
+          "stage" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "topics" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "verifiedLevel" : {
             "type" : "integer",
             "format" : "int32"
           }
@@ -1881,6 +2374,40 @@
         },
         "required" : [ "from", "to" ]
       },
+      "SkillEvidenceView" : {
+        "type" : "object",
+        "properties" : {
+          "demonstratedLevel" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "observedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "passed" : {
+            "type" : "boolean"
+          },
+          "reasoning" : {
+            "type" : "string"
+          },
+          "ref" : {
+            "type" : "object",
+            "additionalProperties" : { }
+          },
+          "rung" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "sourceKind" : {
+            "type" : "string"
+          }
+        }
+      },
       "SourceView" : {
         "type" : "object",
         "properties" : {
@@ -1978,6 +2505,84 @@
             }
           },
           "text" : {
+            "type" : "string"
+          }
+        }
+      },
+      "TargetList" : {
+        "type" : "object",
+        "properties" : {
+          "items" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/TargetSummary"
+            }
+          }
+        }
+      },
+      "TargetSummary" : {
+        "type" : "object",
+        "properties" : {
+          "createdAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "researchRunId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "roleName" : {
+            "type" : "string"
+          },
+          "status" : {
+            "type" : "string"
+          },
+          "statusReason" : {
+            "type" : "string"
+          }
+        }
+      },
+      "TargetView" : {
+        "type" : "object",
+        "properties" : {
+          "createdAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "researchRunId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "roadmap" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/RoadmapNodeView"
+            }
+          },
+          "roleName" : {
+            "type" : "string"
+          },
+          "runStatus" : {
+            "type" : "string"
+          },
+          "skills" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/RequiredSkillView"
+            }
+          },
+          "status" : {
+            "type" : "string"
+          },
+          "statusReason" : {
             "type" : "string"
           }
         }

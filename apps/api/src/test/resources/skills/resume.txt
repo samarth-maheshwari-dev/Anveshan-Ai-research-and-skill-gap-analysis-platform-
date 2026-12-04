@@ -1,0 +1,11 @@
+Aarav Sharma
+B.Tech Computer Science, 2026
+
+SKILLS
+Languages: Java, SQL, C
+Frameworks: Spring Boot, React
+Tools: Git, Docker, PostgreSQL
+
+PROJECTS
+Campus Lost & Found — built RESTful APIs with Spring Boot and PostgreSQL; deployed with Docker.
+Next steps: learn more about cloud hosting.

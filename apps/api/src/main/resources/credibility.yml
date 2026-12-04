@@ -76,5 +76,33 @@ anveshan:
     encyclopedias:
       - wikipedia.org
       - britannica.com
+    # Job boards and career roadmaps (D-122): MEDIUM — what employers actually ask for (skill research)
+    career-sites:
+      - roadmap.sh
+      - naukri.com
+      - indeed.com
+      - linkedin.com
+      - glassdoor.com
+      - glassdoor.co.in
+      - foundit.in
+      - monster.com
+      - shine.com
+      - instahyre.com
+      - wellfound.com
+      - internshala.com
+      - stackoverflow.co
+      - hired.com
+      - dice.com
+      - ziprecruiter.com
+      - simplyhired.com
+      - careers.google.com
+      - amazon.jobs
+      - jobs.lever.co
+      - boards.greenhouse.io
+      - workable.com
+      - roberthalf.com
+      - coursera.org
+      - geeksforgeeks.org
+      - freecodecamp.org
     repo-min-stars: 100
     repo-max-months-since-commit: 12

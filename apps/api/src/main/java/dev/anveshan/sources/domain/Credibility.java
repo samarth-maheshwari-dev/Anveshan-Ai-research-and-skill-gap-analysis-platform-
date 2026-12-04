@@ -29,12 +29,21 @@ public final class Credibility {
 	 * @param preprintHosts          hosts such as arxiv.org, biorxiv.org
 	 * @param establishedPublications news / magazine hosts
 	 * @param encyclopedias          hosts such as wikipedia.org
+	 * @param careerSites            job boards and career roadmaps (D-122): real employer demand for skill research
 	 */
 	public record Rules(List<String> officialDocs, List<String> governmentSuffixes, List<String> standardsBodies,
 			List<String> preprintHosts, List<String> establishedPublications, List<String> encyclopedias,
-			int repoMinStars, int repoMaxMonthsSinceCommit) {
+			int repoMinStars, int repoMaxMonthsSinceCommit, List<String> careerSites) {
+
+		public Rules(List<String> officialDocs, List<String> governmentSuffixes, List<String> standardsBodies,
+				List<String> preprintHosts, List<String> establishedPublications, List<String> encyclopedias,
+				int repoMinStars, int repoMaxMonthsSinceCommit) {
+			this(officialDocs, governmentSuffixes, standardsBodies, preprintHosts, establishedPublications,
+					encyclopedias, repoMinStars, repoMaxMonthsSinceCommit, List.of());
+		}
 
 		public Rules {
+			careerSites = careerSites == null ? List.of() : List.copyOf(careerSites);
 			officialDocs = List.copyOf(officialDocs);
 			governmentSuffixes = List.copyOf(governmentSuffixes);
 			standardsBodies = List.copyOf(standardsBodies);
@@ -72,6 +81,9 @@ public final class Credibility {
 		}
 		if ("ENCYCLOPEDIA".equals(s.type()) || (host != null && onAny(host, r.encyclopedias()))) {
 			return new Rating(Tier.MEDIUM, "Encyclopedia (community-edited)");
+		}
+		if (host != null && onAny(host, r.careerSites())) {
+			return new Rating(Tier.MEDIUM, "Job board / career roadmap site");
 		}
 		return new Rating(Tier.LOW, "Personal blog / unknown author");
 	}
