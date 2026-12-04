@@ -20,7 +20,7 @@ type NavItem = { href: string; label: string; Icon: typeof LayoutDashboard; soon
 const NAV: NavItem[] = [
   { href: "/dashboard", label: "Home", Icon: LayoutDashboard },
   { href: "/research/new", label: "Ask a new question", Icon: FlaskConical },
-  { href: "/skills", label: "Skill gap analysis", Icon: Trophy, soon: true },
+  { href: "/skills", label: "Skill gap analysis", Icon: Trophy },
 ];
 
 /** Signed-in area: QueryClient, motion, toasts + AuthGate + shell (TECHSPEC §9.1). */

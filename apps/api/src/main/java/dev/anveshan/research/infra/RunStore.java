@@ -107,6 +107,12 @@ public class RunStore {
 				.query(UUID.class).optional();
 	}
 
+	/** Links the owner's run to the skill target it researches (Career Roadmap, TECHSPEC §14.1). */
+	public void linkSkillTarget(UUID owner, UUID runId, UUID skillTargetId) {
+		jdbc.sql("UPDATE research_run SET skill_target_id = :target WHERE id = :id AND owner_id = :owner")
+				.param("target", skillTargetId).param("id", runId).param("owner", owner).update();
+	}
+
 	public Optional<RunRow> findOwned(UUID owner, UUID id) {
 		return jdbc.sql("SELECT " + COLUMNS + " FROM research_run WHERE id = :id AND owner_id = :owner")
 				.param("id", id).param("owner", owner).query(RunStore::row).optional();

@@ -409,6 +409,86 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/skills/resume": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["uploadResume"];
+        delete: operations["deleteResume"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/skills/targets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["targets"];
+        put?: never;
+        post: operations["createTarget"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/skills/targets/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["target"];
+        put?: never;
+        post?: never;
+        delete: operations["deleteTarget"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/skills/targets/{id}/retry": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["retry"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/skills/{skillId}/rating": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["rate"];
+        post?: never;
+        delete: operations["clearRating"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/templates": {
         parameters: {
             query?: never;
@@ -500,6 +580,9 @@ export interface components {
             timeRange?: "ANY" | "LAST_1_YEAR" | "LAST_2_YEARS" | "LAST_5_YEARS" | "SINCE_YEAR";
             topic: string;
         };
+        CreateTargetRequest: {
+            roleName: string;
+        };
         EstimateView: {
             /** Format: int32 */
             minutes?: number;
@@ -523,6 +606,17 @@ export interface components {
             sourceId?: string;
             title?: string;
             verdict?: string;
+        };
+        FindingView: {
+            /** Format: uuid */
+            claimId?: string;
+            text?: string;
+        };
+        FoundSkill: {
+            line?: string;
+            name?: string;
+            /** Format: uuid */
+            skillId?: string;
         };
         Highlight: {
             /** Format: int32 */
@@ -583,6 +677,10 @@ export interface components {
             title?: string;
             type?: string;
         };
+        RatingRequest: {
+            /** Format: int32 */
+            rating?: number;
+        };
         RefreshStarted: {
             /** Format: uuid */
             runId?: string;
@@ -609,10 +707,62 @@ export interface components {
             };
             title?: string;
         };
+        RequiredSkillView: {
+            category?: string;
+            claimIds?: string[];
+            confidence?: string;
+            evidence?: components["schemas"]["SkillEvidenceView"][];
+            label?: string;
+            name?: string;
+            origin?: string;
+            /** Format: int32 */
+            priority?: number;
+            /** Format: int32 */
+            requiredLevel?: number;
+            /** Format: int32 */
+            selfRating?: number;
+            /** Format: uuid */
+            skillId?: string;
+            soft?: boolean;
+            /** Format: int32 */
+            verifiedLevel?: number;
+        };
         Restored: {
             sections?: components["schemas"]["SectionView"][];
             /** Format: int32 */
             version?: number;
+        };
+        ResumeResult: {
+            fileName?: string;
+            skills?: components["schemas"]["FoundSkill"][];
+        };
+        RoadmapNodeView: {
+            addedAsPrerequisite?: boolean;
+            category?: string;
+            description?: string;
+            findings?: components["schemas"]["FindingView"][];
+            label?: string;
+            name?: string;
+            origin?: string;
+            /** Format: int32 */
+            position?: number;
+            prerequisites?: string[];
+            /** Format: int32 */
+            priority?: number;
+            progress?: string;
+            proofTask?: string;
+            /** Format: int32 */
+            requiredLevel?: number;
+            /** Format: int32 */
+            selfRating?: number;
+            /** Format: uuid */
+            skillId?: string;
+            soft?: boolean;
+            /** Format: int32 */
+            stage?: number;
+            topics?: string[];
+            /** Format: int32 */
+            verifiedLevel?: number;
         };
         RunPage: {
             items?: components["schemas"]["RunSummary"][];
@@ -707,6 +857,22 @@ export interface components {
             /** Format: int32 */
             to: number;
         };
+        SkillEvidenceView: {
+            /** Format: int32 */
+            demonstratedLevel?: number;
+            /** Format: uuid */
+            id?: string;
+            /** Format: date-time */
+            observedAt?: string;
+            passed?: boolean;
+            reasoning?: string;
+            ref?: {
+                [key: string]: unknown;
+            };
+            /** Format: int32 */
+            rung?: number;
+            sourceKind?: string;
+        };
         SourceView: {
             credibilityReason?: string;
             credibilityTier?: string;
@@ -746,6 +912,34 @@ export interface components {
             queries?: string[];
             sourceTypes?: ("WEB" | "ACADEMIC" | "GITHUB" | "BLOGS" | "DOCS")[];
             text?: string;
+        };
+        TargetList: {
+            items?: components["schemas"]["TargetSummary"][];
+        };
+        TargetSummary: {
+            /** Format: date-time */
+            createdAt?: string;
+            /** Format: uuid */
+            id?: string;
+            /** Format: uuid */
+            researchRunId?: string;
+            roleName?: string;
+            status?: string;
+            statusReason?: string;
+        };
+        TargetView: {
+            /** Format: date-time */
+            createdAt?: string;
+            /** Format: uuid */
+            id?: string;
+            /** Format: uuid */
+            researchRunId?: string;
+            roadmap?: components["schemas"]["RoadmapNodeView"][];
+            roleName?: string;
+            runStatus?: string;
+            skills?: components["schemas"]["RequiredSkillView"][];
+            status?: string;
+            statusReason?: string;
         };
         TemplateList: {
             items?: components["schemas"]["TemplateView"][];
@@ -1634,6 +1828,284 @@ export interface operations {
         responses: {
             /** @description Accepted */
             202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Problem Details */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    uploadResume: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "multipart/form-data": {
+                    /** Format: binary */
+                    file: string;
+                };
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResumeResult"];
+                };
+            };
+            /** @description Problem Details */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    deleteResume: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Problem Details */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    targets: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TargetList"];
+                };
+            };
+            /** @description Problem Details */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    createTarget: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateTargetRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TargetSummary"];
+                };
+            };
+            /** @description Problem Details */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    target: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TargetView"];
+                };
+            };
+            /** @description Problem Details */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    deleteTarget: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Problem Details */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    retry: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TargetSummary"];
+                };
+            };
+            /** @description Problem Details */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    rate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                skillId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RatingRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Problem Details */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    clearRating: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                skillId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
                 headers: {
                     [name: string]: unknown;
                 };

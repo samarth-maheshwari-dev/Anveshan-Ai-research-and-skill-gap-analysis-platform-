@@ -103,6 +103,19 @@ class ChunkerCredibilityTest {
 	}
 
 	@Test
+	@DisplayName("T-21-06 career sites (job boards, roadmap.sh) → MEDIUM; other blogs stay LOW")
+	void careerSites() {
+		var rules = new Rules(List.of(), List.of(), List.of(), List.of(), List.of(), List.of(), 100, 12,
+				List.of("naukri.com", "roadmap.sh"));
+		assertThat(Credibility.rate(new Signals("WEB_PAGE", null, "https://www.naukri.com/java-jobs", null, null, null),
+				rules, TODAY)).isEqualTo(new Rating(Tier.MEDIUM, "Job board / career roadmap site"));
+		assertThat(Credibility.rate(new Signals("WEB_PAGE", null, "https://roadmap.sh/frontend", null, null, null),
+				rules, TODAY).tier()).isEqualTo(Tier.MEDIUM);
+		assertThat(Credibility.rate(new Signals("WEB_PAGE", null, "https://qa.com/x", null, null, null), rules, TODAY)
+				.tier()).isEqualTo(Tier.LOW);
+	}
+
+	@Test
 	@DisplayName("T-12-06 repositories: ≥ 100 stars and a commit in the last 12 months → MEDIUM, else LOW")
 	void repos() {
 		var maintained = new Signals("REPOSITORY", null, "https://github.com/a/b", null, 250, TODAY.minusMonths(2));
