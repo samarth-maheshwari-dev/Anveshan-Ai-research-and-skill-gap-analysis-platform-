@@ -9,6 +9,7 @@ import { groupStages, progressCount, type RoadmapNode } from "@/lib/roadmap";
 import { cn } from "@/lib/utils";
 
 import { LevelPips, SkillLabel } from "./skill-badges";
+import { PRIORITY_WORD } from "@/lib/skills-gap";
 
 const PROGRESS = {
   DONE: { word: "Done", Icon: CircleCheck, tone: "text-primary" },
@@ -16,7 +17,7 @@ const PROGRESS = {
   TODO: { word: "To do", Icon: CircleDashed, tone: "text-subtle-foreground" },
 } as const;
 
-const PRIORITY: Record<number, string> = { 5: "Must have", 4: "Very important", 3: "Important", 2: "Useful", 1: "Nice to have" };
+const PRIORITY = PRIORITY_WORD;
 
 /** Where a skill on the list came from (D-124) — said in words, never hidden. */
 const ORIGIN: Record<string, { short: string; long: string }> = {

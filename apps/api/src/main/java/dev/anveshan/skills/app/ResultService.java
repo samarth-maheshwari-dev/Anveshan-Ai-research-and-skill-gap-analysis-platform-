@@ -10,6 +10,7 @@ import java.util.stream.Collectors;
 import org.springframework.stereotype.Component;
 
 import dev.anveshan.skills.domain.SkillLevel;
+import dev.anveshan.skills.infra.SkillLevelProperties;
 import dev.anveshan.skills.infra.SkillStore;
 import dev.anveshan.skills.infra.SkillStore.EvidenceRow;
 
@@ -19,10 +20,12 @@ class ResultService {
 
 	private final SkillStore store;
 	private final Clock clock;
+	private final SkillLevel.Thresholds thresholds;
 
-	ResultService(SkillStore store, Clock clock) {
+	ResultService(SkillStore store, Clock clock, SkillLevelProperties level) {
 		this.store = store;
 		this.clock = clock;
+		this.thresholds = level.thresholds();
 	}
 
 	void recompute(UUID owner, Collection<UUID> skillIds) {
@@ -40,7 +43,7 @@ class ResultService {
 			boolean soft = store.skill(skillId).map(SkillStore.SkillRow::soft).orElse(false);
 			var ev = rows.stream().map(r -> new SkillLevel.Evidence(r.id(), r.rung(), r.demonstratedLevel(),
 					r.passed(), r.criticalGap(), r.observedAt())).toList();
-			var result = SkillLevel.compute(ev, soft, clock.instant(), SkillLevel.Thresholds.defaults());
+			var result = SkillLevel.compute(ev, soft, clock.instant(), thresholds);
 			store.upsertResult(owner, skillId, result.level(), result.label().name(), result.confidence().name(),
 					result.evidenceIds(), clock.instant());
 		}

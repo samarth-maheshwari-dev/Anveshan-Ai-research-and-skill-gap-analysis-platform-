@@ -11,6 +11,9 @@ export type TargetView = components["schemas"]["TargetView"];
 export type RequiredSkill = components["schemas"]["RequiredSkillView"];
 export type SkillEvidence = components["schemas"]["SkillEvidenceView"];
 export type ResumeResult = components["schemas"]["ResumeResult"];
+export type GapRow = components["schemas"]["GapRowView"];
+export type Mirror = components["schemas"]["MirrorView"];
+export type Readiness = components["schemas"]["ReadinessView"];
 
 /** A target still being worked on refreshes itself; READY / FAILED don't. */
 export function isWorking(status: string | undefined): boolean {

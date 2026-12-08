@@ -1,0 +1,16 @@
+{
+	auto_https off
+	servers {
+		trusted_proxies static private_ranges
+	}
+}
+
+# Tailscale Funnel (https) -> Caddy -> api / web. The public side is always https.
+:80 {
+	@api path /api/* /oauth2/* /login/oauth2/*
+	reverse_proxy @api api:8080 {
+		flush_interval -1
+		header_up X-Forwarded-Proto https
+	}
+	reverse_proxy web:3000
+}

@@ -2,7 +2,7 @@
 
 import { ArrowLeft, Download, FileText, History, X } from "lucide-react";
 import Link from "next/link";
-import { useParams, useRouter } from "next/navigation";
+import { useParams, usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
 
 import { Alert } from "@/components/anveshan/alert";
@@ -10,6 +10,8 @@ import { ErrorLine } from "@/components/anveshan/error-line";
 import { EvidenceBar } from "@/components/anveshan/evidence-bar";
 import { CitationPanel } from "@/components/report/citation-panel";
 import { ReportContext } from "@/components/report/report-context";
+import { ExplorerInvite, ExplorerTabs, ReportExplorer, asView, type ExplorerView } from "@/components/report/report-explorer";
+import type { GraphPlace } from "@/components/report/report-graph";
 import { SectionEditor } from "@/components/report/section-editor";
 import { TipTapView } from "@/components/report/tiptap-view";
 import { ReportVisuals } from "@/components/report/report-visuals";
@@ -21,6 +23,7 @@ import { useReport } from "@/lib/api/hooks/reports";
 import { exportUrl } from "@/lib/env";
 import { runHref, useRun } from "@/lib/api/hooks/runs";
 import { GENERATED_SECTIONS, countLabels } from "@/lib/report";
+import { parsePath } from "@/lib/report-cards";
 import { cn } from "@/lib/utils";
 
 type Aside = { kind: "citation"; claimId: string } | { kind: "versions" } | null;
@@ -28,7 +31,9 @@ type Aside = { kind: "citation"; claimId: string } | { kind: "versions" } | null
 /**
  * S-08 Report Studio (Module F): evidence summary first, then the sections — editable with citation atoms, except the
  * Conflicts and References that code builds — and a side panel with the exact passage behind a citation or the
- * version history.
+ * version history. Above it, three ways in: Read, Flashcards (the report as a story + quiz) and the Graph (parts →
+ * claims → sources as flipping glass cards, or the web of sources backing and disputing each other) — kept in the URL
+ * (`?view=cards&card=…`, `?view=graph&path=…&card=…`), so a card or a place on the graph can be shared.
  */
 export function ReportView() {
   const { id } = useParams<{ id: string }>();
@@ -40,6 +45,50 @@ export function ReportView() {
   const [aside, setAside] = useState<Aside>(null);
   const [epoch, setEpoch] = useState(0);
   const [refreshes, setRefreshes] = useState<Record<string, { runId: string; before: string | undefined }>>({});
+  const pathname = usePathname();
+  const params = useSearchParams();
+  const view = asView(params.get("view"));
+  const [deck, setDeck] = useState(() => ({ cardId: params.get("card"), key: 0 }));
+
+  const graphPath = useMemo(() => parsePath(params.get("path")), [params]);
+
+  /** Writes the explorer state to the URL: a view change is a history step (Back returns), turning a card is not. */
+  const setUrl = useCallback(
+    (next: { view: ExplorerView; card?: string | null; focus?: string | null; path?: readonly string[] | null }, push = false) => {
+      const q = new URLSearchParams();
+      if (next.view !== "read") q.set("view", next.view);
+      if (next.path?.length) q.set("path", next.path.join("."));
+      if (next.card) q.set("card", next.card);
+      if (next.focus) q.set("focus", next.focus);
+      const href = q.size ? `${pathname}?${q.toString()}` : pathname;
+      window.history[push ? "pushState" : "replaceState"](null, "", href);
+    },
+    [pathname],
+  );
+  const switchView = useCallback(
+    (v: ExplorerView) => {
+      setAside(null);
+      setUrl({ view: v }, true);
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    },
+    [setUrl],
+  );
+  const openCard = useCallback(
+    (cardId: string) => {
+      setDeck((d) => ({ cardId, key: d.key + 1 }));
+      setUrl({ view: "cards", card: cardId }, true);
+    },
+    [setUrl],
+  );
+  /** From a card back into the report: switch to Read, then scroll to the spot once it is drawn. */
+  const readAt = useCallback(
+    (selector: string, then?: () => void) => {
+      setUrl({ view: "read" }, true);
+      then?.();
+      window.setTimeout(() => document.querySelector(selector)?.scrollIntoView({ behavior: "smooth", block: "center" }), 250);
+    },
+    [setUrl],
+  );
 
   useEffect(() => {
     if (status && status !== "COMPLETED") router.replace(runHref(id, status));
@@ -53,6 +102,21 @@ export function ReportView() {
   }, [aside]);
 
   const openCitation = useCallback((claimId: string) => setAside({ kind: "citation", claimId }), []);
+  /** Turning a card updates the URL and remembers it (same deck key), so coming back to Flashcards opens that card. */
+  const onCardChange = useCallback(
+    (card: string) => {
+      setUrl({ view: "cards", card });
+      setDeck((d) => (d.cardId === card ? d : { ...d, cardId: card }));
+    },
+    [setUrl],
+  );
+  const onFocusChange = useCallback((focus: string | null) => setUrl({ view: "web", focus }), [setUrl]);
+  /** The graph's branch and open card live in the URL; opening a card is a history step, so Back closes it. */
+  const onGraphChange = useCallback((place: GraphPlace, push = false) => setUrl({ view: "graph", path: place.path, card: place.card }, push), [setUrl]);
+  const showInGraph = useCallback((card: string) => setUrl({ view: "graph", card }, true), [setUrl]);
+  const showOnWeb = useCallback((focus: string) => setUrl({ view: "web", focus }, true), [setUrl]);
+  /** Report flow ⇄ Source web inside the graph: no scroll jump. */
+  const onViewChange = useCallback((v: ExplorerView) => setUrl({ view: v }, true), [setUrl]);
   const r = report.data;
   const context = useMemo(
     () => ({
@@ -140,6 +204,38 @@ export function ReportView() {
         </p>
       </header>
 
+      <div className="sticky top-16 z-10 -mx-4 mt-6 flex justify-center bg-background/90 px-4 py-3 backdrop-blur md:static md:mx-0 md:justify-start md:bg-transparent md:p-0 md:backdrop-blur-none">
+        <ExplorerTabs view={view} onChange={switchView} />
+      </div>
+
+      {view !== "read" ? (
+        <div className="mt-8">
+          <ReportExplorer
+            report={r}
+            view={view}
+            baseHref={pathname}
+            cardId={deck.cardId}
+            deckKey={deck.key}
+            graphPath={view === "graph" ? graphPath : null}
+            graphCard={view === "graph" ? params.get("card") : null}
+            focusId={params.get("focus")}
+            onOpenCard={openCard}
+            onCardChange={onCardChange}
+            onGraphChange={onGraphChange}
+            onFocusChange={onFocusChange}
+            onViewChange={onViewChange}
+            onOpenClaim={(claimId) => readAt(`[data-claim-id="${CSS.escape(claimId)}"]`, () => openCitation(claimId))}
+            onReadSection={(sectionId) => readAt(`#section-${CSS.escape(sectionId)}`)}
+            onShowInGraph={showInGraph}
+            onShowOnWeb={showOnWeb}
+          />
+        </div>
+      ) : (
+      <>
+      <div className="mt-6">
+        <ExplorerInvite report={r} onStart={() => openCard("overview")} onGraph={() => switchView("graph")} />
+      </div>
+
       <div className="mt-8">
         <ReportVisuals report={r} counts={counts} onOpenClaim={openCitation} />
       </div>
@@ -216,6 +312,8 @@ export function ReportView() {
           </aside>
         )}
       </div>
+      </>
+      )}
     </ReportContext.Provider>
   );
 }

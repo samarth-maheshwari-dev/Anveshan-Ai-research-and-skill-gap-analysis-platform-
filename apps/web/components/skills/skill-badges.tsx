@@ -1,4 +1,14 @@
-import { CircleCheck, CircleDashed, CircleX, FileText, Hourglass, MessageCircle, type LucideIcon } from "lucide-react";
+import {
+  CircleCheck,
+  CircleDashed,
+  CircleDot,
+  CircleHelp,
+  CircleX,
+  FileText,
+  Hourglass,
+  MessageCircle,
+  type LucideIcon,
+} from "lucide-react";
 
 import { cn } from "@/lib/utils";
 
@@ -33,6 +43,24 @@ export function TargetStatus({ status }: { status: string | undefined }) {
     <span className={cn("inline-flex h-6 items-center gap-1.5 rounded-full px-2.5 text-caption font-medium", s.tone)}>
       <s.Icon aria-hidden className="size-3.5" />
       {s.word}
+    </span>
+  );
+}
+
+/** PRD K.3 step 4 gap categories: Strong ✅ / Developing 🟡 / Unverified ❓ / Missing ❌ — icon + word. */
+export const GAP_STATUS: Record<string, { word: string; Icon: LucideIcon; tone: string }> = {
+  STRONG: { word: "Strong", Icon: CircleCheck, tone: "bg-trust-supported-bg text-trust-supported" },
+  DEVELOPING: { word: "Developing", Icon: CircleDot, tone: "bg-trust-weak-bg text-trust-weak" },
+  UNVERIFIED: { word: "Unverified", Icon: CircleHelp, tone: "bg-trust-none-bg text-trust-none" },
+  MISSING: { word: "Missing", Icon: CircleX, tone: "bg-trust-conflict-bg text-trust-conflict" },
+};
+
+export function GapStatusBadge({ status }: { status: string | undefined }) {
+  const g = GAP_STATUS[status ?? "MISSING"] ?? GAP_STATUS.MISSING;
+  return (
+    <span className={cn("inline-flex h-6 items-center gap-1.5 rounded-sm px-2 text-caption font-medium", g.tone)}>
+      <g.Icon aria-hidden className="size-3.5" />
+      {g.word}
     </span>
   );
 }

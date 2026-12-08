@@ -138,7 +138,13 @@ function TargetRow({ target }: { target: TargetSummary }) {
         <span className="block truncate text-body font-medium group-hover:text-primary">{target.roleName}</span>
         {target.statusReason && <span className="block text-caption text-muted-foreground">{target.statusReason}</span>}
       </Link>
-      <TargetStatus status={target.status} />
+      {target.status === "READY" && target.readiness != null ? (
+        <span className="text-body-sm text-muted-foreground" title="Share of the role's skills proven at the needed level">
+          <span className="tabular font-semibold text-foreground">{target.readiness}%</span> ready
+        </span>
+      ) : (
+        <TargetStatus status={target.status} />
+      )}
       <Link href={`/skills/${target.id}`} className="inline-flex min-h-11 items-center gap-1 text-body-sm text-primary">
         Open <ArrowRight aria-hidden className="size-4" />
       </Link>

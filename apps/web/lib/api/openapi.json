@@ -1726,6 +1726,57 @@
           }
         }
       },
+      "GapRowView" : {
+        "type" : "object",
+        "properties" : {
+          "category" : {
+            "type" : "string"
+          },
+          "claimed" : {
+            "type" : "boolean"
+          },
+          "confidence" : {
+            "type" : "string"
+          },
+          "evidenceCount" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "gap" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "priority" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "requiredLevel" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "selfRating" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "skillId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "soft" : {
+            "type" : "boolean"
+          },
+          "status" : {
+            "type" : "string"
+          },
+          "verifiedLevel" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }
+      },
       "Highlight" : {
         "type" : "object",
         "properties" : {
@@ -1769,6 +1820,55 @@
           },
           "timezone" : {
             "type" : "string"
+          }
+        }
+      },
+      "MirrorEntryView" : {
+        "type" : "object",
+        "properties" : {
+          "category" : {
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "selfRating" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "skillId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "verdict" : {
+            "type" : "string"
+          },
+          "verifiedLevel" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }
+      },
+      "MirrorView" : {
+        "type" : "object",
+        "properties" : {
+          "entries" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/MirrorEntryView"
+            }
+          },
+          "overratedCategories" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "underratedCategories" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
           }
         }
       },
@@ -1915,6 +2015,23 @@
         "type" : "object",
         "properties" : {
           "rating" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }
+      },
+      "ReadinessView" : {
+        "type" : "object",
+        "properties" : {
+          "counted" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "percent" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "proven" : {
             "type" : "integer",
             "format" : "int32"
           }
@@ -2531,6 +2648,10 @@
             "type" : "string",
             "format" : "uuid"
           },
+          "readiness" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
           "researchRunId" : {
             "type" : "string",
             "format" : "uuid"
@@ -2553,9 +2674,21 @@
             "type" : "string",
             "format" : "date-time"
           },
+          "gap" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/GapRowView"
+            }
+          },
           "id" : {
             "type" : "string",
             "format" : "uuid"
+          },
+          "mirror" : {
+            "$ref" : "#/components/schemas/MirrorView"
+          },
+          "readiness" : {
+            "$ref" : "#/components/schemas/ReadinessView"
           },
           "researchRunId" : {
             "type" : "string",
