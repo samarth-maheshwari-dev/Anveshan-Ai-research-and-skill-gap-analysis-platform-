@@ -1,27 +1,30 @@
 "use client";
 
-import { ArrowLeft, ExternalLink, RotateCcw } from "lucide-react";
+import { ArrowLeft, ExternalLink, RotateCcw, Waypoints } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 
 import { Alert } from "@/components/anveshan/alert";
 import { ErrorLine } from "@/components/anveshan/error-line";
+import { GapView } from "@/components/skills/gap-view";
 import { RoadmapView } from "@/components/skills/roadmap-view";
 import { LevelPips, SkillLabel, TargetStatus } from "@/components/skills/skill-badges";
+import { SkillMap } from "@/components/skills/skill-map";
 import { Button } from "@/components/ui/button";
 import { Overline, Skeleton } from "@/components/ui/card";
 import { Select } from "@/components/ui/input";
 import { ApiError } from "@/lib/api/errors";
 import { runHref, type RunStatus } from "@/lib/api/hooks/runs";
 import { isWorking, useRateSkill, useRetryTarget, useTarget, type RequiredSkill } from "@/lib/api/hooks/skills";
+import { PRIORITY_WORD } from "@/lib/skills-gap";
 
-const PRIORITY: Record<number, string> = { 5: "Must have", 4: "Very important", 3: "Important", 2: "Useful", 1: "Nice to have" };
+const PRIORITY = PRIORITY_WORD;
 
 /** One target role: research status, required skills with the user's self-rating and evidence so far (PRD K.2–K.3). */
 export function TargetDetail({ id }: { id: string }) {
   const target = useTarget(id);
   const retry = useRetryTarget(id);
-  const [tab, setTab] = useState<"roadmap" | "skills">("roadmap");
+  const [tab, setTab] = useState<"gap" | "map" | "roadmap" | "skills">("gap");
 
   if (target.isPending) {
     return (
@@ -95,6 +98,8 @@ export function TargetDetail({ id }: { id: string }) {
         <div role="tablist" aria-label="View" className="inline-flex rounded-md border border-border bg-surface-2 p-1">
           {(
             [
+              ["gap", "Where you stand"],
+              ["map", "Skill map"],
               ["roadmap", "Roadmap"],
               ["skills", "Skills & your rating"],
             ] as const
@@ -107,10 +112,11 @@ export function TargetDetail({ id }: { id: string }) {
               onClick={() => setTab(key)}
               className={
                 tab === key
-                  ? "min-h-10 rounded-sm bg-surface px-4 text-body-sm font-medium shadow-card"
-                  : "min-h-10 rounded-sm px-4 text-body-sm text-muted-foreground hover:text-foreground"
+                  ? "inline-flex min-h-10 items-center gap-1.5 rounded-sm bg-surface px-4 text-body-sm font-medium shadow-card"
+                  : "inline-flex min-h-10 items-center gap-1.5 rounded-sm px-4 text-body-sm text-muted-foreground hover:text-foreground"
               }
             >
+              {key === "map" && <Waypoints aria-hidden className="size-4 text-primary" />}
               {word}
             </button>
           ))}
@@ -127,6 +133,18 @@ export function TargetDetail({ id }: { id: string }) {
         </div>
       )}
       {t.status === "READY" && retry.isError && <p className="mt-2 text-body-sm text-danger">{retry.error.message}</p>}
+
+      {t.status === "READY" && tab === "gap" && (
+        <div className="mt-6">
+          <GapView readiness={t.readiness} gap={t.gap ?? []} mirror={t.mirror} onRateSkills={() => setTab("skills")} />
+        </div>
+      )}
+
+      {t.status === "READY" && tab === "map" && (
+        <div className="mt-6">
+          <SkillMap target={t} onOpenRoadmap={() => setTab("roadmap")} />
+        </div>
+      )}
 
       {t.status === "READY" && tab === "roadmap" && (
         <section aria-label="Roadmap" className="mt-6 rounded-xl border border-border bg-surface p-6 shadow-card">

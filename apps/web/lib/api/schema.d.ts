@@ -618,6 +618,28 @@ export interface components {
             /** Format: uuid */
             skillId?: string;
         };
+        GapRowView: {
+            category?: string;
+            claimed?: boolean;
+            confidence?: string;
+            /** Format: int32 */
+            evidenceCount?: number;
+            /** Format: int32 */
+            gap?: number;
+            name?: string;
+            /** Format: int32 */
+            priority?: number;
+            /** Format: int32 */
+            requiredLevel?: number;
+            /** Format: int32 */
+            selfRating?: number;
+            /** Format: uuid */
+            skillId?: string;
+            soft?: boolean;
+            status?: string;
+            /** Format: int32 */
+            verifiedLevel?: number;
+        };
         Highlight: {
             /** Format: int32 */
             end?: number;
@@ -634,6 +656,22 @@ export interface components {
             name?: string;
             onboarding?: components["schemas"]["Onboarding"];
             timezone?: string;
+        };
+        MirrorEntryView: {
+            category?: string;
+            name?: string;
+            /** Format: int32 */
+            selfRating?: number;
+            /** Format: uuid */
+            skillId?: string;
+            verdict?: string;
+            /** Format: int32 */
+            verifiedLevel?: number;
+        };
+        MirrorView: {
+            entries?: components["schemas"]["MirrorEntryView"][];
+            overratedCategories?: string[];
+            underratedCategories?: string[];
         };
         Onboarding: {
             hasRun?: boolean;
@@ -680,6 +718,14 @@ export interface components {
         RatingRequest: {
             /** Format: int32 */
             rating?: number;
+        };
+        ReadinessView: {
+            /** Format: int32 */
+            counted?: number;
+            /** Format: int32 */
+            percent?: number;
+            /** Format: int32 */
+            proven?: number;
         };
         RefreshStarted: {
             /** Format: uuid */
@@ -921,6 +967,8 @@ export interface components {
             createdAt?: string;
             /** Format: uuid */
             id?: string;
+            /** Format: int32 */
+            readiness?: number;
             /** Format: uuid */
             researchRunId?: string;
             roleName?: string;
@@ -930,8 +978,11 @@ export interface components {
         TargetView: {
             /** Format: date-time */
             createdAt?: string;
+            gap?: components["schemas"]["GapRowView"][];
             /** Format: uuid */
             id?: string;
+            mirror?: components["schemas"]["MirrorView"];
+            readiness?: components["schemas"]["ReadinessView"];
             /** Format: uuid */
             researchRunId?: string;
             roadmap?: components["schemas"]["RoadmapNodeView"][];

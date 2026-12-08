@@ -345,6 +345,86 @@ class SkillsIT {
 		assertThat(refreshed.path("status").asString()).isEqualTo("RESEARCHING");
 	}
 
+	// ------------------------------------------------------------------ P24 core: gap, readiness, mirror
+
+	@Autowired
+	ResultService results;
+
+	@Test
+	@DisplayName("T-24-06/08/10/11 target view: gap table by priority × gap, readiness %, mirror; every level has evidence")
+	void gapReadinessMirror() throws Exception {
+		UUID target = jdbc.sql("""
+				INSERT INTO skill_target (owner_id, role_name, status) VALUES (:o, 'Java Backend Developer', 'READY')
+				RETURNING id""").param("o", alice).query(UUID.class).single();
+		UUID java = skillId("Java");
+		UUID sql = skillId("SQL");
+		UUID docker = skillId("Docker");
+		UUID k8s = skillId("Kubernetes");
+		requireSkill(target, java, 3, 5);
+		requireSkill(target, sql, 3, 4);
+		requireSkill(target, docker, 2, 3);
+		requireSkill(target, k8s, 2, 2);
+		// resume claims Java, SQL, Docker (not Kubernetes); challenges passed for Java and SQL at level 3
+		jsonOf(perform(alice, multipart("/api/v1/skills/resume").file(resumeFile())), 200);
+		passedChallenge(alice, java, 3);
+		passedChallenge(alice, sql, 3);
+		results.recompute(alice, List.of(java, sql));
+		rate(alice, docker, 4);
+		rate(alice, sql, 2);
+
+		JsonNode view = jsonOf(perform(alice, get("/api/v1/skills/targets/" + target)), 200);
+
+		// readiness = (5 + 4) / (5 + 4 + 3 + 2) = 64 %
+		assertThat(view.path("readiness").path("percent").asInt()).isEqualTo(64);
+		assertThat(view.path("readiness").path("proven").asInt()).isEqualTo(2);
+		assertThat(view.path("readiness").path("counted").asInt()).isEqualTo(4);
+
+		JsonNode gap = view.path("gap");
+		assertThat(gap).extracting(r -> r.path("name").asString()).containsExactly("Docker", "Kubernetes", "Java",
+				"SQL");
+		java.util.Map<String, JsonNode> row = new java.util.HashMap<>();
+		gap.forEach(r -> row.put(r.path("name").asString(), r));
+		assertThat(row.get("Java").path("status").asString()).isEqualTo("STRONG");
+		assertThat(row.get("Java").path("verifiedLevel").asInt()).isEqualTo(3);
+		assertThat(row.get("Java").path("gap").asInt()).isZero();
+		assertThat(row.get("Docker").path("status").asString()).isEqualTo("UNVERIFIED");
+		assertThat(row.get("Docker").path("claimed").asBoolean()).isTrue();
+		assertThat(row.get("Docker").path("gap").asInt()).isEqualTo(2);
+		assertThat(row.get("Kubernetes").path("status").asString()).isEqualTo("MISSING");
+		// T-24-08 / AC-K3: no level is ever shown without evidence
+		gap.forEach(r -> {
+			if (!r.path("verifiedLevel").isNull()) {
+				assertThat(r.path("evidenceCount").asInt()).as(r.path("name").asString()).isGreaterThanOrEqualTo(1);
+			}
+		});
+
+		// mirror: "You said 2 · evidence 3" (SQL), "You said 4 · evidence —" (Docker)
+		JsonNode mirror = view.path("mirror").path("entries");
+		assertThat(mirror).extracting(e -> e.path("name").asString() + ":" + e.path("verdict").asString())
+				.containsExactly("SQL:UNDERRATED", "Docker:NO_EVIDENCE");
+
+		// the list shows the same readiness (dashboard / skills page)
+		JsonNode list = jsonOf(perform(alice, get("/api/v1/skills/targets")), 200);
+		assertThat(list.path("items").get(0).path("readiness").asInt()).isEqualTo(64);
+	}
+
+	void requireSkill(UUID target, UUID skill, int level, int priority) {
+		jdbc.sql("INSERT INTO target_skill (target_id, skill_id, required_level, priority) VALUES (:t, :s, :l, :p)")
+				.param("t", target).param("s", skill).param("l", level).param("p", priority).update();
+	}
+
+	void passedChallenge(UUID owner, UUID skill, int level) {
+		jdbc.sql("""
+				INSERT INTO evidence (owner_id, skill_id, rung, demonstrated_level, passed, source_kind, ref, reasoning)
+				VALUES (:o, :s, 4, :l, true, 'CHALLENGE', '{}'::jsonb, 'Challenge passed')""").param("o", owner)
+				.param("s", skill).param("l", level).update();
+	}
+
+	void rate(UUID owner, UUID skill, int rating) throws Exception {
+		assertThat(perform(owner, put("/api/v1/skills/" + skill + "/rating").contentType(MediaType.APPLICATION_JSON)
+				.content("{\"rating\":" + rating + "}")).getResponse().getStatus()).isEqualTo(204);
+	}
+
 	UUID newRun(UUID owner) {
 		return jdbc.sql("""
 				INSERT INTO research_run (owner_id, topic, config, status)

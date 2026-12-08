@@ -21,6 +21,8 @@ import dev.anveshan.research.api.CareerResearch;
 import dev.anveshan.research.api.PlanReady;
 import dev.anveshan.research.api.RunCompleted;
 import dev.anveshan.shared.web.ApiException;
+import dev.anveshan.skills.domain.CalibrationMirror;
+import dev.anveshan.skills.domain.GapAnalysis;
 import dev.anveshan.skills.domain.RoadmapPlanner;
 import dev.anveshan.skills.infra.SkillStore;
 import dev.anveshan.sources.api.ClaimLibrary;
@@ -43,8 +45,9 @@ public class TargetService {
 	/** SCHEMA §3.7: at most 3 target roles per user. */
 	static final int MAX_TARGETS = 3;
 
+	/** {@code readiness}: percent 0–100 once the skill list is READY, else null (K-FR-23, B-FR-5). */
 	public record TargetSummary(UUID id, String roleName, String status, String statusReason, UUID researchRunId,
-			Instant createdAt) {
+			Instant createdAt, Integer readiness) {
 	}
 
 	public record SkillEvidenceView(UUID id, int rung, String sourceKind, boolean passed, Integer demonstratedLevel,
@@ -61,7 +64,31 @@ public class TargetService {
 	}
 
 	public record TargetView(UUID id, String roleName, String status, String statusReason, UUID researchRunId,
-			String runStatus, Instant createdAt, List<RequiredSkillView> skills, List<RoadmapNodeView> roadmap) {
+			String runStatus, Instant createdAt, List<RequiredSkillView> skills, List<RoadmapNodeView> roadmap,
+			ReadinessView readiness, List<GapRowView> gap, MirrorView mirror) {
+	}
+
+	/** K-FR-23: priority-weighted share of provable skills verified at the required level (soft skills not counted). */
+	public record ReadinessView(int percent, int proven, int counted) {
+	}
+
+	/**
+	 * One row of the gap table (PRD K.3 step 4), biggest priority × gap first. {@code status}: STRONG, DEVELOPING,
+	 * UNVERIFIED or MISSING. {@code verifiedLevel} is only ever set with ≥ 1 evidence link (AC-K3).
+	 */
+	public record GapRowView(UUID skillId, String name, String category, boolean soft, int requiredLevel,
+			Integer verifiedLevel, String confidence, int gap, int priority, String status, boolean claimed,
+			Integer selfRating, int evidenceCount) {
+	}
+
+	/** Calibration mirror (K-FR-17): self-rating vs evidence per rated skill, and where the user is off. */
+	public record MirrorView(List<MirrorEntryView> entries, List<String> overratedCategories,
+			List<String> underratedCategories) {
+	}
+
+	/** {@code verdict}: OVERRATED, UNDERRATED, NO_EVIDENCE or MATCHED. */
+	public record MirrorEntryView(UUID skillId, String name, String category, int selfRating, Integer verifiedLevel,
+			String verdict) {
 	}
 
 	/** A research finding that says why a skill is needed (the claim's own text). */
@@ -135,7 +162,20 @@ public class TargetService {
 	}
 
 	public List<TargetSummary> list(UUID owner) {
-		return store.targets(owner).stream().map(t -> summary(refresh(t))).toList();
+		Map<UUID, ResultRow> results = store.results(owner).stream()
+				.collect(Collectors.toMap(ResultRow::skillId, r -> r));
+		return store.targets(owner).stream().map(t -> {
+			TargetRow fresh = refresh(t);
+			Integer readiness = null;
+			if ("READY".equals(fresh.status())) {
+				readiness = GapAnalysis.readiness(store.targetSkills(fresh.id()).stream().map(s -> {
+					ResultRow r = results.get(s.skillId());
+					return new GapAnalysis.Skill(s.skillId(), s.soft(), s.requiredLevel(), s.priority(),
+							r == null || s.soft() ? null : r.level(), false, null);
+				}).toList()).percent();
+			}
+			return summary(fresh, readiness);
+		}).toList();
 	}
 
 	public TargetView get(UUID owner, UUID id) {
@@ -157,7 +197,44 @@ public class TargetService {
 					s.origin());
 		}).toList();
 		return new TargetView(t.id(), t.roleName(), t.status(), t.statusReason(), t.runId(), runStatus,
-				t.createdAt(), skills, roadmap(owner, skills, ratings, results));
+				t.createdAt(), skills, roadmap(owner, skills, ratings, results), readiness(skills), gap(skills),
+				mirror(skills));
+	}
+
+	// ------------------------------------------------------------------ gap, readiness, mirror (pure, by code)
+
+	private static GapAnalysis.Skill gapInput(RequiredSkillView s) {
+		boolean claimed = "CLAIMED".equals(s.label()) || s.evidence().stream().anyMatch(e -> e.rung() == 1);
+		return new GapAnalysis.Skill(s.skillId(), s.soft(), s.requiredLevel(), s.priority(),
+				s.soft() ? null : s.verifiedLevel(), claimed, s.selfRating());
+	}
+
+	private static ReadinessView readiness(List<RequiredSkillView> skills) {
+		var r = GapAnalysis.readiness(skills.stream().map(TargetService::gapInput).toList());
+		return new ReadinessView(r.percent(), r.proven(), r.counted());
+	}
+
+	private static List<GapRowView> gap(List<RequiredSkillView> skills) {
+		Map<UUID, RequiredSkillView> byId = skills.stream()
+				.collect(Collectors.toMap(RequiredSkillView::skillId, s -> s, (a, b) -> a));
+		return GapAnalysis.rows(skills.stream().map(TargetService::gapInput).toList()).stream().map(row -> {
+			RequiredSkillView s = byId.get(row.skillId());
+			Integer verified = s.soft() ? null : s.verifiedLevel();
+			return new GapRowView(s.skillId(), s.name(), s.category(), s.soft(), s.requiredLevel(), verified,
+					s.soft() ? "NONE" : s.confidence(), row.gap(), s.priority(), row.category().name(),
+					gapInput(s).claimed(), s.selfRating(), s.evidence().size());
+		}).toList();
+	}
+
+	private static MirrorView mirror(List<RequiredSkillView> skills) {
+		var m = CalibrationMirror.compare(skills.stream().filter(s -> !s.soft() && s.selfRating() != null)
+				.map(s -> new CalibrationMirror.Input(s.skillId(), s.name(), s.category(), s.selfRating(),
+						s.verifiedLevel()))
+				.toList());
+		return new MirrorView(
+				m.entries().stream().map(e -> new MirrorEntryView(e.skillId(), e.name(), e.category(), e.selfRating(),
+						e.verifiedLevel(), e.verdict().name())).toList(),
+				m.overratedCategories(), m.underratedCategories());
 	}
 
 	/** The roadmap of the required skills plus their missing prerequisites — computed by code, no LLM. */
@@ -341,7 +418,12 @@ public class TargetService {
 	}
 
 	private static TargetSummary summary(TargetRow t) {
-		return new TargetSummary(t.id(), t.roleName(), t.status(), t.statusReason(), t.runId(), t.createdAt());
+		return summary(t, null);
+	}
+
+	private static TargetSummary summary(TargetRow t, Integer readiness) {
+		return new TargetSummary(t.id(), t.roleName(), t.status(), t.statusReason(), t.runId(), t.createdAt(),
+				readiness);
 	}
 
 	private SkillEvidenceView evidenceView(EvidenceRow e) {

@@ -1,0 +1,25 @@
+# Share the local stack on a permanent public HTTPS link (Tailscale Funnel, free, no card).
+# Used only by infra/share.ps1 on top of compose.yml:
+#   docker compose -f infra/compose.yml -f infra/compose.share.yml up -d
+# One origin for everything: Caddy sends /api, /oauth2 and /login/oauth2 to the API and the rest to web,
+# so the session cookie and SSE work from any phone or PC.
+services:
+  api:
+    environment:
+      ANV_APP_ORIGIN: ${SHARE_URL:?run infra/share.ps1}
+      ANV_COOKIE_SECURE: "true"
+      SERVER_FORWARD_HEADERS_STRATEGY: framework   # OAuth redirect_uri = public https link, not api:8080
+
+  web:
+    build:
+      context: ../apps/web
+      args:
+        NEXT_PUBLIC_API_URL: ""                    # same origin: the browser calls /api on the share link
+    image: anveshan-web:share
+
+  proxy:
+    image: caddy:2.10.2-alpine
+    volumes: ["./share/Caddyfile:/etc/caddy/Caddyfile:ro"]
+    ports: ["127.0.0.1:8088:80"]             # Tailscale Funnel on the host forwards here
+    restart: unless-stopped
+    mem_limit: 128m

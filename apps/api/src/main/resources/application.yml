@@ -136,6 +136,14 @@ anveshan:
     report:
       open-question-min-similarity: 0.80   # e5 cosine: below this an unconfirmed claim is off-topic for the question
       max-open-questions: 8
+  # Skill Proof Engine (TECHSPEC §14.5): weight per evidence rung (index = rung: -, resume, quiz, repository,
+  # challenge, project defense), and the confidence cut-offs. Code decides levels, never the model (RULES L12).
+  skills:
+    level:
+      weights: [0, 0.2, 0.6, 0.8, 0.9, 1.0]
+      min-effective-weight: 0.5
+      high: 1.5
+      medium: 0.8
 
 # Background jobs: one JobRunr job per research step. JobRunr keeps its own jobrunr_* tables (SCHEMA S-10).
 jobrunr:
