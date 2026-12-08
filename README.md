@@ -21,7 +21,7 @@ and shows you **exactly which skills you need for any job — and how to get the
 
 <br/>
 
-<img src="docs/assets/screens/roadmap.png" alt="Anveshan skill roadmap" width="900"/>
+<img src="docs/assets/screens/report-graph.png" alt="A research report as an interactive graph of flashcards" width="900"/>
 
 </div>
 
@@ -46,7 +46,7 @@ Ask a question. Anveshan **searches 8 free sources**, pulls out facts with the *
 ### 🎯 Skill Gap Analysis
 Type **any job role**: *Full Stack Developer*, *AI Engineer*, *HR Manager*, *Digital Marketer*… Anveshan researches what employers ask for **today**, reads your resume, and builds a **step-by-step roadmap** of what to learn and how to prove it.
 
-`📄 Resume evidence` `🗺 Roadmap` `🧪 "Prove it" tasks`
+`📄 Resume evidence` `📊 Readiness %` `🗺 Roadmap` `🧪 "Prove it" tasks`
 
 </td>
 </tr>
@@ -74,6 +74,10 @@ https://github.com/user-attachments/assets/9d1fea14-8628-4af9-a20a-9e8e4b0b6f0f
 - 🌍 **Always up to date**: the skill list comes from fresh job-market research, so new tools and trends appear on their own.
 - ⚡ **Instant for popular roles**: a role someone researched recently is reused, so you wait no time and spend no AI tokens.
 - 🧭 **Learns in the right order**: prerequisites come first (e.g. Java → Spring → Spring Boot), and the order is computed by code.
+- 📊 **Where you stand**: a readiness score, a gap table (Strong / Developing / Unverified / Missing) and a mirror that shows where you rate yourself higher than your evidence.
+- 🕸 **Skill map**: your role as a graph of flip cards: areas → skills → what to learn first and what each skill opens up.
+
+<p align="center"><img src="docs/assets/screens/skill-map.png" alt="Skill map with a flashcard open" width="820"/></p>
 
 ### 🔬 Research
 
@@ -86,6 +90,19 @@ https://github.com/user-attachments/assets/9d1fea14-8628-4af9-a20a-9e8e4b0b6f0f
 - 🔍 **8 free sources**: OpenAlex, Semantic Scholar, arXiv, Crossref, Wikipedia, GitHub, Tavily, SearXNG. Retracted papers are dropped.
 - ✍️ **Report Studio**: edit with citations that renumber themselves, see the exact source passage, simplify, expand or **translate to Hindi**.
 - 📺 **Live Room**: watch the research happen. Close the tab and it keeps going.
+
+### 🃏 Understand a report without reading it
+
+New to research? The **Report Explorer** turns every report into something you can play with, so you learn how sources, citations and evidence fit together.
+
+| Flashcards with a quiz | Source web |
+|:---:|:---:|
+| <img src="docs/assets/screens/report-flashcards.png" alt="Report flashcards" width="440"/> | <img src="docs/assets/screens/report-source-web.png" alt="Source web" width="440"/> |
+| Guess first, flip to check: is this claim supported? Which source said it? Score and streak keep it fun. | Which source backs up or disputes which, with citation numbers and credibility. |
+
+- 🕸 **Report graph**: question → parts → claims → sources as glowing glass cards. Click to follow a branch, click again to flip, open any card in full.
+- 🔗 **Every card has a link**: share one exact card, not the whole report.
+- 🧮 **No AI guesswork**: links, answers and labels come from the verified data, not from the AI.
 
 ---
 
@@ -180,6 +197,8 @@ docker compose logs -f api                        # see backend logs
 docker compose --profile backup run --rm backup   # back up the database
 ```
 
+🌐 **Share it with a public link** (Windows, free [Tailscale](https://tailscale.com/download) account): from the repo root run `powershell -ExecutionPolicy Bypass -File infra/share.ps1 -Build`. It prints your link and the OAuth callback URLs to add. Stop it with `-Stop`.
+
 | Problem | Fix |
 |---|---|
 | `set PG_PASSWORD in infra/.env` | Step 2 was skipped. Set `PG_PASSWORD` in `infra/.env` |
@@ -271,7 +290,8 @@ pnpm -C apps/web typecheck && pnpm -C apps/web lint && pnpm -C apps/web test
 - [x] Report Studio, PDF / Markdown export
 - [x] Free built-in AI gateway (no user keys)
 - [x] Skill Gap Analysis: any role, resume evidence, interactive roadmap
-- [ ] Gap table and readiness score per role
+- [x] Gap table, readiness score and self-rating mirror per role
+- [x] Report Explorer: flashcards, report graph, source web and skill map
 - [ ] GitHub repository scan as skill evidence
 - [ ] **Project Defense**: an AI viva on your own code
 - [ ] Knowledge space and team workspace with a reviewer
