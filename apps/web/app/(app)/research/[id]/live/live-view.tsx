@@ -161,7 +161,7 @@ export function LiveView() {
       )}
       {r.status === "FAILED" && <FailedNotice run={r} />}
 
-      <div className="mt-6 grid gap-4 lg:grid-cols-[17rem_1fr_20rem]">
+      <div className="mt-6 grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-[17rem_minmax(0,1fr)_20rem]">
         <StepsPanel run={r} progress={progress} />
         <NowPanel runId={id} active={active} sources={sources.data ?? []} loading={sources.isPending} events={events} />
         <LogPanel events={events} />

@@ -1,4 +1,5 @@
 import { ArrowRight, ArrowDown } from "lucide-react";
+import type { Metadata } from "next";
 import Link from "next/link";
 
 import { Logo } from "@/components/anveshan/logo";
@@ -10,6 +11,21 @@ import { Reveal, ScrollProgress } from "@/components/landing/reveal";
 import { ScrollStory } from "@/components/landing/scroll-story";
 import { TrustLedger } from "@/components/landing/trust-ledger";
 import { buttonVariants } from "@/components/ui/button";
+import { SITE_DESCRIPTION, SITE_NAME, SITE_URL } from "@/lib/site";
+
+export const metadata: Metadata = { alternates: { canonical: "/" } };
+
+/** Structured data so search engines know this is a free web app (schema.org). */
+const JSON_LD = {
+  "@context": "https://schema.org",
+  "@type": "WebApplication",
+  name: SITE_NAME,
+  url: SITE_URL,
+  description: SITE_DESCRIPTION,
+  applicationCategory: "EducationalApplication",
+  operatingSystem: "Any",
+  offers: { "@type": "Offer", price: "0", priceCurrency: "INR" },
+};
 
 const FACTS = [
   ["5", "free reports every day"],
@@ -32,6 +48,7 @@ const TOPICS = [
 export default function LandingPage() {
   return (
     <div className="min-h-screen">
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(JSON_LD).replace(/</g, "\\u003c") }} />
       <ScrollProgress />
       <header className="sticky top-0 z-40 border-b border-border bg-background/90 backdrop-blur-md">
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 md:px-8">

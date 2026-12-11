@@ -438,8 +438,8 @@ function fakeReport(run: FakeRun) {
     },
     versions: [{ version: 1, createdAt: "2026-11-12T06:00:00Z", byYou: false }],
     sources: {
-      src1: { title: "Lost and found apps compared", site: "campus.example", type: "OTHER", credibilityTier: "LOW", credibilityReason: "Personal blog / unknown author", url: "https://campus.example/a" },
-      src2: { title: "Item recovery study", site: "study.example", type: "PREPRINT", credibilityTier: "MEDIUM", credibilityReason: "Preprint (not peer-reviewed), 2024", url: "https://study.example/b" },
+      src1: { title: "Lost and found apps compared: the best campus tools students and staff use in 2026", site: "campus.example", type: "OTHER", credibilityTier: "LOW", credibilityReason: "Personal blog / unknown author", url: "https://campus.example/a" },
+      src2: { title: "Item recovery study: how campus lost-and-found apps return items to students within one week", site: "study.example", type: "PREPRINT", credibilityTier: "MEDIUM", credibilityReason: "Preprint (not peer-reviewed), 2024", url: "https://study.example/b" },
     },
   };
 }

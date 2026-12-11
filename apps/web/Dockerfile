@@ -17,6 +17,9 @@ ENV NEXT_OUTPUT=standalone
 # Browser-side API origin is baked in at build time (NEXT_PUBLIC_*).
 ARG NEXT_PUBLIC_API_URL=http://localhost:8080
 ENV NEXT_PUBLIC_API_URL=$NEXT_PUBLIC_API_URL
+# Public site address for canonical links, sitemap and social previews (SEO).
+ARG NEXT_PUBLIC_SITE_URL=http://localhost:3000
+ENV NEXT_PUBLIC_SITE_URL=$NEXT_PUBLIC_SITE_URL
 RUN pnpm build
 
 FROM node:24.13.0-alpine3.22 AS run

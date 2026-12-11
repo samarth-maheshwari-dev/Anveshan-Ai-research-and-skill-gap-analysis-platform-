@@ -2,7 +2,7 @@
 
 import { ArrowRight, BookOpen, CircleCheck, Layers, Link2, Swords } from "lucide-react";
 import * as m from "motion/react-m";
-import { useMemo, useState, type ReactNode } from "react";
+import { useMemo, useState, useSyncExternalStore, type ReactNode } from "react";
 
 import { TierBadge } from "@/components/anveshan/trust-label";
 import { Button } from "@/components/ui/button";
@@ -37,21 +37,59 @@ const TIER_RING: Record<string, string> = {
   LOW: "stroke-trust-weak",
 };
 
-const W = 760;
-const H = 520;
+/** Per screen: smallest ring radius and longest label. A phone keeps both small so words stay readable when scaled down. */
+export const WIDE = { minR: 170, label: 26 };
+export const PHONE = { minR: 100, label: 14 };
+type Canvas = typeof WIDE;
+/** Approx. px per label character (caption size) — reserves room for names outside the ring. */
+export const CHAR = 6.6;
 
-type Placed = SourceNode & { x: number; y: number; r: number };
+const PHONE_QUERY = "(max-width: 639px)";
+function usePhone() {
+  return useSyncExternalStore(
+    (cb) => {
+      const mq = window.matchMedia(PHONE_QUERY);
+      mq.addEventListener("change", cb);
+      return () => mq.removeEventListener("change", cb);
+    },
+    () => window.matchMedia(PHONE_QUERY).matches,
+    () => false,
+  );
+}
 
-/** Sources on a circle, most-cited first from the top, so the same report always draws the same picture. */
-function layout(nodes: SourceNode[]): Placed[] {
+type Placed = SourceNode & { x: number; y: number; r: number; a: number };
+type Web = { nodes: Placed[]; W: number; H: number };
+
+/**
+ * Sources on a ring, most-cited first from the top, so the same report always draws the same picture. The ring grows
+ * with the number of sources so neighbouring circles never touch, circles get smaller when there are many, and the
+ * canvas keeps room around the ring for the names (they sit outside it, pointing away from the centre).
+ */
+export function layout(nodes: SourceNode[], { minR, label }: Canvas): Web {
+  const n = nodes.length;
+  const cap = n <= 12 ? 30 : n <= 20 ? 22 : 17;
+  const R = Math.max(minR, (n * (2 * cap + 10)) / (2 * Math.PI));
+  const mx = label * CHAR + 12;
+  const W = Math.round(2 * (R + cap + mx));
+  const H = Math.round(2 * (R + cap + 34));
   const cx = W / 2;
   const cy = H / 2;
-  const R = Math.min(W, H) / 2 - 70;
-  return nodes.map((n, i) => {
-    const a = -Math.PI / 2 + (i / Math.max(1, nodes.length)) * Math.PI * 2;
-    const r = Math.min(30, 14 + 4 * Math.sqrt(n.claimCount));
-    return nodes.length === 1 ? { ...n, x: cx, y: cy, r } : { ...n, x: cx + Math.cos(a) * R, y: cy + Math.sin(a) * R, r };
+  const placed = nodes.map((node, i) => {
+    const a = -Math.PI / 2 + (i / Math.max(1, n)) * Math.PI * 2;
+    const r = Math.min(cap, 12 + 3.5 * Math.sqrt(node.claimCount));
+    return n === 1 ? { ...node, x: cx, y: cy, r, a } : { ...node, x: cx + Math.cos(a) * R, y: cy + Math.sin(a) * R, r, a };
   });
+  return { nodes: placed, W, H };
+}
+
+/** Where a name goes: just outside its circle, away from the ring's centre, anchored so it grows outward. */
+export function labelAt(p: Placed) {
+  const cos = Math.cos(p.a);
+  const sin = Math.sin(p.a);
+  const d = p.r + 8;
+  const anchor = cos > 0.35 ? "start" : cos < -0.35 ? "end" : "middle";
+  const dy = sin > 0.35 ? 12 : sin < -0.35 ? -4 : 4;
+  return { x: p.x + cos * d, y: p.y + sin * d + dy, anchor } as const;
 }
 
 /** A gently bent line from the edge of one circle to the edge of the other (arrow tip lands on the border). */
@@ -78,7 +116,9 @@ function curve(a: Placed, b: Placed): string {
  */
 export function SourceMapView({ report, focusId, onFocusChange, cardIds, onOpenCard, onOpenClaim, toolbar }: SourceMapViewProps) {
   const map = useMemo(() => sourceMap(report), [report]);
-  const placed = useMemo(() => layout(map.nodes), [map.nodes]);
+  const canvas = usePhone() ? PHONE : WIDE;
+  const web = useMemo(() => layout(map.nodes, canvas), [map.nodes, canvas]);
+  const { W, H, nodes: placed } = web;
   const byId = useMemo(() => new Map(placed.map((p) => [p.id, p])), [placed]);
   const [shown, setShown] = useState<Record<LinkKind, boolean>>({ SUPPORTS: true, CONTRADICTS: true, CO_CITED: true });
   const [selected, setSelected] = useState<string | null>(focusId && (byId.has(focusId) || map.links.some((l) => l.id === focusId)) ? focusId : null);
@@ -118,7 +158,7 @@ export function SourceMapView({ report, focusId, onFocusChange, cardIds, onOpenC
   }
 
   return (
-    <section aria-label="Source web" className="stage grid gap-5 rounded-3xl border border-glass-border p-4 md:p-5 lg:grid-cols-[minmax(0,1fr)_20rem]">
+    <section aria-label="Source web" className="stage grid grid-cols-[minmax(0,1fr)] gap-5 rounded-3xl border border-glass-border p-4 md:p-5 lg:grid-cols-[minmax(0,1fr)_20rem]">
       {toolbar && <div className="lg:col-span-2">{toolbar}</div>}
       <div className="min-w-0">
         <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Show links">
@@ -201,8 +241,9 @@ export function SourceMapView({ report, focusId, onFocusChange, cardIds, onOpenC
 
             {placed.map((n, i) => {
               const on = active === n.id;
-              const showLabel = placed.length <= 14 || on || near.has(n.id);
-              const below = n.y >= H / 2 - 1;
+              // Few sources: every name. Many: only the circle in focus, so names never pile on each other.
+              const showLabel = placed.length <= (canvas === PHONE ? 8 : 12) || on || selected === n.id;
+              const at = labelAt(n);
               return (
                 <m.g
                   key={n.id}
@@ -230,12 +271,12 @@ export function SourceMapView({ report, focusId, onFocusChange, cardIds, onOpenC
                   </text>
                   {showLabel && (
                     <text
-                      x={n.x}
-                      y={below ? n.y + n.r + 16 : n.y - n.r - 9}
-                      textAnchor="middle"
+                      x={at.x}
+                      y={at.y}
+                      textAnchor={at.anchor}
                       className="pointer-events-none fill-muted-foreground text-caption"
                     >
-                      {n.title.length > 26 ? `${n.title.slice(0, 25)}…` : n.title}
+                      {n.title.length > canvas.label ? `${n.title.slice(0, canvas.label - 1)}…` : n.title}
                     </text>
                   )}
                 </m.g>

@@ -1,13 +1,28 @@
 import type { Metadata, Viewport } from "next";
 
 import { Providers } from "@/components/providers";
+import { SITE_DESCRIPTION, SITE_NAME, SITE_TITLE, SITE_URL } from "@/lib/site";
 
 import { displayFace, geistMono, geistSans } from "./fonts";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: { default: "Anveshan", template: "%s · Anveshan" },
-  description: "Ask any question. Get a clear report with proof for every line.",
+  metadataBase: new URL(SITE_URL),
+  title: { default: SITE_TITLE, template: `%s · ${SITE_NAME}` },
+  description: SITE_DESCRIPTION,
+  applicationName: SITE_NAME,
+  keywords: [
+    "AI research assistant",
+    "research report generator",
+    "cited answers",
+    "fact checking",
+    "literature review",
+    "skill gap analysis",
+    "student research tool",
+  ],
+  openGraph: { type: "website", siteName: SITE_NAME, title: SITE_TITLE, description: SITE_DESCRIPTION, url: "/", locale: "en_IN" },
+  twitter: { card: "summary_large_image", title: SITE_TITLE, description: SITE_DESCRIPTION },
+  formatDetection: { telephone: false },
 };
 
 // Browser chrome color = --background of each theme (globals.css). Dark is the default theme.

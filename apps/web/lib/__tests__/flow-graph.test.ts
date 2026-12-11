@@ -61,7 +61,7 @@ describe("Flow graph (Report Explorer graph + skill map)", () => {
     expect(neighbours([[node("a"), node("b")], [node("a1"), node("a2")]], "a2")).toEqual({ col: 1, prev: node("a1"), next: undefined });
   });
 
-  test("T-17-13 flowLayout: columns left → right with even gaps, cards never overlap, long columns fold, narrow canvas scrolls", () => {
+  test("T-17-13 flowLayout: columns left → right with even gaps, cards never overlap, long columns fold, narrow canvas stacks top → bottom", () => {
     const col = (n: number, p: string) => Array.from({ length: n }, (_, i) => node(`${p}${i}`));
     const l = flowLayout(tree, [col(3, "s"), col(10, "c"), col(2, "x")], 944);
     expect(l.width).toBe(944);
@@ -75,7 +75,14 @@ describe("Flow graph (Report Explorer graph + skill map)", () => {
     for (const c of l.columns) for (let i = 1; i < c.length; i++) expect(c[i]!.y - c[i - 1]!.y).toBe(c[i - 1]!.h + FLOW.gapY);
     for (const c of l.columns) expect(c[0]!.y).toBeGreaterThanOrEqual(FLOW.pad);
     expect(flowLayout(tree, [col(3, "s"), col(10, "c")], 944, new Set([1])).hidden).toEqual([0, 0]);
-    expect(flowLayout(tree, [col(2, "s")], 600).width).toBeGreaterThan(600);
+    // Phone: no sideways scroll; columns stack below each other, each inside the canvas.
+    const phone = flowLayout(tree, [col(2, "s"), col(3, "c")], 360);
+    expect(phone.vertical).toBe(true);
+    expect(phone.width).toBe(360);
+    for (const c of phone.columns) for (const b of c) expect(b.x + b.w).toBeLessThanOrEqual(360);
+    expect(phone.columns[1]![0]!.y).toBeGreaterThan(phone.columns[0]!.at(-1)!.y + phone.columns[0]!.at(-1)!.h);
+    expect(phone.height).toBeGreaterThan(phone.columns[1]!.at(-1)!.y);
+    expect(l.vertical).toBe(false);
     const wide = flowLayout(tree, [col(2, "s")], 1400);
     expect(wide.root.x).toBeGreaterThan(FLOW.pad);
     expect(curve(l.root, c0![0]!)).toMatch(new RegExp(`^M ${l.root.x + l.root.w} ${l.root.y + l.root.h / 2} C`));

@@ -150,7 +150,7 @@ function PlanEditor({ run, onReload }: { run: Run; onReload: () => void }) {
       <h1 className="mt-3 text-display-lg font-semibold">Review your plan</h1>
       <p className="mt-2 max-w-3xl text-body text-muted-foreground">{run.topic}</p>
 
-      <div className="mt-8 grid items-start gap-6 lg:grid-cols-[1fr_20rem]">
+      <div className="mt-8 grid grid-cols-[minmax(0,1fr)] items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
         <section aria-labelledby="sub-questions">
           <RegeneratePanel
             pending={regenerate.isPending}

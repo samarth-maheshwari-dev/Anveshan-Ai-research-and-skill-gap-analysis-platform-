@@ -15,6 +15,7 @@ services:
       context: ../apps/web
       args:
         NEXT_PUBLIC_API_URL: ""                    # same origin: the browser calls /api on the share link
+        NEXT_PUBLIC_SITE_URL: ${SHARE_URL:?run infra/share.ps1}   # canonical links, sitemap, social preview
     image: anveshan-web:share
 
   proxy:
