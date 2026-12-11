@@ -4,7 +4,7 @@ import { cn } from "@/lib/utils";
 import { FlaskConical, LayoutDashboard, Menu, Plus, Settings, Trophy, X } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useState, type ReactNode } from "react";
+import { Suspense, useState, type ReactNode } from "react";
 
 import { Logo } from "@/components/anveshan/logo";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -37,7 +37,8 @@ export function AppShell({ children }: ChildrenProps) {
 /** Calls GET /me once (this also sets the XSRF-TOKEN cookie). 401 → the API client redirects to login. */
 function AuthGate({ children }: ChildrenProps) {
   const me = useMe();
-  if (me.isPending || (me.error instanceof ApiError && me.error.status === 401)) {
+  // 401 → the API client is already redirecting to login.
+  if (me.error instanceof ApiError && me.error.status === 401) {
     return <ShellSkeleton />;
   }
   if (me.isError) {
@@ -55,10 +56,16 @@ function AuthGate({ children }: ChildrenProps) {
       </main>
     );
   }
-  return <Shell me={me.data}>{children}</Shell>;
+    // While /me loads, the page already mounts and starts its own requests in parallel (no waterfall):
+  // a signed-out visitor gets 401 on those too, and the API client redirects once.
+  return (
+    <Suspense fallback={<ShellSkeleton />}>
+      <Shell me={me.data}>{children}</Shell>
+    </Suspense>
+  );
 }
 
-type ShellProps = { me: Me; children: ReactNode };
+type ShellProps = { me: Me | undefined; children: ReactNode };
 
 /**
  * Sidebar (logo, workspace nav, settings) + a top bar (search, account) over the page — the layout of the
@@ -132,7 +139,7 @@ function Shell({ me, children }: ShellProps) {
             <Logo />
           </Link>
           <div className="flex-1" />
-          <UserMenu me={me} />
+          {me ? <UserMenu me={me} /> : <Skeleton className="size-10 rounded-full" />}
         </header>
         <main id="main" tabIndex={-1} className="min-w-0 flex-1 px-4 py-8 md:px-8 lg:px-10 lg:py-10">
           <div className="mx-auto max-w-6xl">{children}</div>
