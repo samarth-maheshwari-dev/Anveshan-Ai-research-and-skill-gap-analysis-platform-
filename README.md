@@ -58,7 +58,7 @@ Type **any job role**: *Full Stack Developer*, *AI Engineer*, *HR Manager*, *Dig
 
 ## 🎬 Demo
 
-https://github.com/user-attachments/assets/9d1fea14-8628-4af9-a20a-9e8e4b0b6f0f
+[▶ Watch the demo video](docs/assets/anveshan-demo.mp4)
 
 ---
 
