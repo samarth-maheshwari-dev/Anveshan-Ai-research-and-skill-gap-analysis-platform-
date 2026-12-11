@@ -39,7 +39,13 @@ for (const s of SCREENS) {
           if (!clipped) out.push(`${el.tagName.toLowerCase()}.${String(el.className).slice(0, 90)} L${Math.round(r.left)} R${Math.round(r.right)} "${(el.textContent ?? "").trim().slice(0, 30)}"`);
         }
       }
-      return { overflow: document.documentElement.scrollWidth - w, out: out.slice(0, 12) };
+      // Boxes that scroll sideways inside the page count too (graphs must fit the phone).
+      for (const el of Array.from(document.querySelectorAll<HTMLElement>("main *"))) {
+        const ox = getComputedStyle(el).overflowX;
+        if ((ox === "auto" || ox === "scroll") && el.scrollWidth > el.clientWidth + 1) out.push(`scrolls sideways: ${el.tagName.toLowerCase()}.${String(el.className).slice(0, 60)}`);
+      }
+      const inner = out.some((o) => o.startsWith("scrolls sideways"));
+      return { overflow: Math.max(document.documentElement.scrollWidth - w, inner ? 1 : 0), out: out.slice(0, 12) };
     });
     expect(res.overflow, res.out.join(" | ")).toBeLessThanOrEqual(0);
     await page.screenshot({ path: `test-results/mobile/${s.name}.png`, fullPage: true });

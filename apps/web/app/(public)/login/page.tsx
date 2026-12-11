@@ -7,7 +7,7 @@ import { ResearchIllustration } from "@/components/anveshan/research-illustratio
 
 import { LoginPanel } from "./login-panel";
 
-export const metadata: Metadata = { title: "Sign in" };
+export const metadata: Metadata = { title: "Sign in", robots: { index: false, follow: true } };
 
 /**
  * S-02 Login (APPFLOW §15), laid out like the owner's reference: story panel left, sign-in right. Sign-in is

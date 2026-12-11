@@ -2,7 +2,7 @@
 
 import { ArrowRight, BookOpen, CircleCheck, Layers, Link2, Swords } from "lucide-react";
 import * as m from "motion/react-m";
-import { useMemo, useState, type ReactNode } from "react";
+import { useMemo, useState, useSyncExternalStore, type ReactNode } from "react";
 
 import { TierBadge } from "@/components/anveshan/trust-label";
 import { Button } from "@/components/ui/button";
@@ -37,16 +37,31 @@ const TIER_RING: Record<string, string> = {
   LOW: "stroke-trust-weak",
 };
 
-const W = 760;
-const H = 520;
+/** Canvas per screen: a phone gets a smaller canvas so circles and words keep a readable size when scaled down. */
+const WIDE = { W: 760, H: 520, label: 26 };
+const PHONE = { W: 340, H: 400, label: 16 };
+type Canvas = typeof WIDE;
+
+const PHONE_QUERY = "(max-width: 639px)";
+function usePhone() {
+  return useSyncExternalStore(
+    (cb) => {
+      const mq = window.matchMedia(PHONE_QUERY);
+      mq.addEventListener("change", cb);
+      return () => mq.removeEventListener("change", cb);
+    },
+    () => window.matchMedia(PHONE_QUERY).matches,
+    () => false,
+  );
+}
 
 type Placed = SourceNode & { x: number; y: number; r: number };
 
 /** Sources on a circle, most-cited first from the top, so the same report always draws the same picture. */
-function layout(nodes: SourceNode[]): Placed[] {
+function layout(nodes: SourceNode[], { W, H }: Canvas): Placed[] {
   const cx = W / 2;
   const cy = H / 2;
-  const R = Math.min(W, H) / 2 - 70;
+  const R = Math.min(W, H) / 2 - (W < 600 ? 48 : 70);
   return nodes.map((n, i) => {
     const a = -Math.PI / 2 + (i / Math.max(1, nodes.length)) * Math.PI * 2;
     const r = Math.min(30, 14 + 4 * Math.sqrt(n.claimCount));
@@ -78,7 +93,9 @@ function curve(a: Placed, b: Placed): string {
  */
 export function SourceMapView({ report, focusId, onFocusChange, cardIds, onOpenCard, onOpenClaim, toolbar }: SourceMapViewProps) {
   const map = useMemo(() => sourceMap(report), [report]);
-  const placed = useMemo(() => layout(map.nodes), [map.nodes]);
+  const canvas = usePhone() ? PHONE : WIDE;
+  const { W, H } = canvas;
+  const placed = useMemo(() => layout(map.nodes, canvas), [map.nodes, canvas]);
   const byId = useMemo(() => new Map(placed.map((p) => [p.id, p])), [placed]);
   const [shown, setShown] = useState<Record<LinkKind, boolean>>({ SUPPORTS: true, CONTRADICTS: true, CO_CITED: true });
   const [selected, setSelected] = useState<string | null>(focusId && (byId.has(focusId) || map.links.some((l) => l.id === focusId)) ? focusId : null);
@@ -201,7 +218,9 @@ export function SourceMapView({ report, focusId, onFocusChange, cardIds, onOpenC
 
             {placed.map((n, i) => {
               const on = active === n.id;
-              const showLabel = placed.length <= 14 || on || near.has(n.id);
+              const showLabel = placed.length <= (canvas === PHONE ? 8 : 14) || on || near.has(n.id);
+              // Words grow toward the middle, so a label never runs off the canvas edge.
+              const side = n.x < W / 2 - 40 ? "start" : n.x > W / 2 + 40 ? "end" : "middle";
               const below = n.y >= H / 2 - 1;
               return (
                 <m.g
@@ -230,12 +249,12 @@ export function SourceMapView({ report, focusId, onFocusChange, cardIds, onOpenC
                   </text>
                   {showLabel && (
                     <text
-                      x={n.x}
+                      x={side === "start" ? n.x - n.r : side === "end" ? n.x + n.r : n.x}
                       y={below ? n.y + n.r + 16 : n.y - n.r - 9}
-                      textAnchor="middle"
+                      textAnchor={side}
                       className="pointer-events-none fill-muted-foreground text-caption"
                     >
-                      {n.title.length > 26 ? `${n.title.slice(0, 25)}…` : n.title}
+                      {n.title.length > canvas.label ? `${n.title.slice(0, canvas.label - 1)}…` : n.title}
                     </text>
                   )}
                 </m.g>

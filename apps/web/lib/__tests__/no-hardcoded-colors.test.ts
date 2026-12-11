@@ -13,6 +13,7 @@ const SCAN = ["app", "components", "lib"];
 const ALLOWED = new Set([
   "app/globals.css", // the token source
   "app/layout.tsx", // <meta name="theme-color"> needs literal values (same tokens)
+  "app/opengraph-image.tsx", // social preview PNG is drawn outside the browser: no CSS variables (same dark tokens)
 ]);
 
 function files(dir: string): string[] {

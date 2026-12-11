@@ -102,7 +102,21 @@ export const FLOW = {
 };
 
 export type FlowBox = { node: FlowNode; col: number; x: number; y: number; w: number; h: number };
-export type FlowLayout = { width: number; height: number; root: FlowBox; columns: FlowBox[][]; hidden: number[] };
+export type FlowLayout = {
+  width: number;
+  height: number;
+  root: FlowBox;
+  columns: FlowBox[][];
+  hidden: number[];
+  /** Phones: columns stacked top to bottom instead of side by side, so nothing scrolls sideways. */
+  vertical: boolean;
+  /** Where each column's name goes. */
+  labels: { x: number; y: number }[];
+};
+
+/** Vertical layout: each deeper column steps right by this much, with its connector rail in the step. */
+const INDENT = 18;
+const LABEL_ROOM = 22;
 
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
 
@@ -122,6 +136,7 @@ export function flowLayout(root: FlowNode, columns: FlowNode[][], available: num
   const content = Math.max(FLOW.root + FLOW.rootLabel, ...shown.map((_, i) => colHeight(i)));
   const height = Math.max(FLOW.minHeight, content + FLOW.pad * 2);
   const fixed = FLOW.pad * 2 + FLOW.root + FLOW.width.reduce((s, w) => s + w, 0);
+  if (available < fixed + FLOW.minGap * MAX_DEPTH) return verticalLayout(root, shown, hidden, available, colHeight);
   const gap = Math.round(clamp((available - fixed) / MAX_DEPTH, FLOW.minGap, FLOW.maxGap));
   const needed = fixed + gap * MAX_DEPTH;
   const width = Math.max(Math.round(available), needed);
@@ -144,7 +159,45 @@ export function flowLayout(root: FlowNode, columns: FlowNode[][], available: num
     x += w + gap;
     return col;
   });
-  return { width, height, root: rootBox, columns: boxes, hidden };
+  const labels = boxes.map((c) => ({ x: (c[0]?.x ?? 0) + 4, y: 4 }));
+  return { width, height, root: rootBox, columns: boxes, hidden, vertical: false, labels };
+}
+
+/** Narrow screens: root orb on top, then each column as a full-width stack below the one before, indented a step. */
+function verticalLayout(
+  root: FlowNode,
+  shown: FlowNode[][],
+  hidden: number[],
+  available: number,
+  colHeight: (i: number) => number,
+): FlowLayout {
+  const width = Math.max(240, Math.round(available));
+  const pad = 16;
+  const rootBox: FlowBox = { node: root, col: -1, x: Math.round((width - FLOW.root) / 2), y: pad, w: FLOW.root, h: FLOW.root };
+  let y = pad + FLOW.root + FLOW.rootLabel + 8;
+  const labels: { x: number; y: number }[] = [];
+  const boxes = shown.map((c, i) => {
+    const x = pad + INDENT * (i + 1);
+    const w = width - x - pad;
+    const h = FLOW.height[i]!;
+    labels.push({ x: x + 4, y });
+    const top = y + LABEL_ROOM;
+    const col = c.map((node, j) => ({ node, col: i, x, y: top + j * (h + FLOW.gapY), w, h }));
+    if (c.length) y = top + colHeight(i) + 28;
+    return col;
+  });
+  return { width, height: Math.max(y, FLOW.minHeight / 2), root: rootBox, columns: boxes, hidden, vertical: true, labels };
+}
+
+/** Vertical layout's link: down a rail just left of the child column, then a rounded turn into the card's left side. */
+export function elbow(a: Pick<FlowBox, "x" | "y" | "w" | "h" | "col">, b: Pick<FlowBox, "x" | "y" | "h">): string {
+  const rail = b.x - INDENT / 2 - 2;
+  const y1 = a.y + a.h;
+  const x1 = a.col < 0 ? a.x + a.w / 2 : rail;
+  const y2 = b.y + b.h / 2;
+  const r = 8;
+  const start = a.col < 0 ? `M ${x1} ${y1} V ${y1 + 12} H ${rail}` : `M ${x1} ${y1}`;
+  return `${start} V ${y2 - r} Q ${rail} ${y2} ${rail + r} ${y2} H ${b.x}`;
 }
 
 /** A smooth S-curve from the right middle of `a` to the left middle of `b`. */

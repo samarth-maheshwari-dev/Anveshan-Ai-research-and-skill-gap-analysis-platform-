@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronLeft, ChevronRight, Maximize2, MoveHorizontal, RotateCcw, X, type LucideIcon } from "lucide-react";
+import { ChevronLeft, ChevronRight, Maximize2, MousePointerClick, RotateCcw, X, type LucideIcon } from "lucide-react";
 import { AnimatePresence } from "motion/react";
 import * as m from "motion/react-m";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
@@ -9,6 +9,7 @@ import {
   FLOW,
   columnsFor,
   curve,
+  elbow,
   flowLayout,
   neighbours,
   pathTo,
@@ -183,7 +184,7 @@ export function FlowGraph({
   const edges = layout.columns.flatMap((col, i) => {
     const from = i === 0 ? layout.root : layout.columns[i - 1]!.find((b) => b.node.id === ids[i - 1]);
     if (!from) return [];
-    return col.map((b, j) => ({ key: `${parentId(i)}>${b.node.id}`, d: curve(from, b), link: b.node.link ?? "child", active: ids[i] === b.node.id, order: j }));
+    return col.map((b, j) => ({ key: `${parentId(i)}>${b.node.id}`, d: layout.vertical ? elbow(from, b) : curve(from, b), link: b.node.link ?? "child", active: ids[i] === b.node.id, order: j }));
   });
   edges.sort((a, b) => Number(a.active) - Number(b.active));
 
@@ -195,7 +196,7 @@ export function FlowGraph({
           Pick a card to open its branch · pick it again to flip it · <Maximize2 aria-hidden className="size-3.5" /> opens the full flashcard
         </p>
         <p className="flex w-full items-center gap-1.5 text-caption text-subtle-foreground md:hidden">
-          <MoveHorizontal aria-hidden className="size-3.5" /> Tap a card to follow it, tap again to flip. Swipe sideways for more.
+          <MousePointerClick aria-hidden className="size-3.5" /> Tap a card to open its branch below, tap again to flip it.
         </p>
       </div>
 
@@ -209,8 +210,8 @@ export function FlowGraph({
                 <span
                   key={columnWords[i]}
                   aria-hidden
-                  className="absolute top-1 font-mono text-micro uppercase text-subtle-foreground"
-                  style={{ left: col[0].x + 4 }}
+                  className="absolute font-mono text-micro uppercase text-subtle-foreground"
+                  style={{ left: layout.labels[i]!.x, top: layout.labels[i]!.y }}
                 >
                   {columnWords[i]}
                 </span>
