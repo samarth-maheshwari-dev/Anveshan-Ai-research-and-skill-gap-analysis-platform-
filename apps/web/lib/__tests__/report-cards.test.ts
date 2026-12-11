@@ -11,11 +11,11 @@ import {
   gist,
   linkMeaning,
   NO_SCORE,
-  quizFor,
   scoreAnswer,
   sourceMap,
   type Card,
 } from "@/lib/report-cards";
+import { quizContext, quizFor } from "@/lib/report-quiz";
 
 type Report = components["schemas"]["ReportView"];
 
@@ -89,15 +89,53 @@ describe("Report Explorer (S-08 flashcards + source map)", () => {
     expect(new Set(deck.map((c) => c.id)).size).toBe(deck.length);
   });
 
-  test("T-17-08 quizFor: the answer is the data (label, verdict, tier); overview and section cards only flip", () => {
+  test("T-17-08 quiz: real questions about the content, the answer is the data, and it points at its source", () => {
     const deck = buildDeck(report);
-    expect(quizFor(deck[0])).toBeNull();
-    expect(quizFor(deck[1])).toBeNull();
-    expect(quizFor(deck[2])?.answer).toBe("CONFLICTING");
-    expect(quizFor(deck.find((c) => c.kind === "LINK")!)?.answer).toBe("CONTRADICTS");
-    const src = deck.find((c) => c.kind === "SOURCE" && c.sourceId === C) as Extract<Card, { kind: "SOURCE" }>;
-    expect(quizFor(src)?.answer).toBe("LOW");
-    expect(quizFor({ ...src, node: { ...src.node, tier: "" } })).toBeNull();
+    const ctx = quizContext(report);
+    expect(quizFor(deck[0], ctx)).toBeNull(); // overview only flips
+
+    // c1 has nothing good to blank out (its only rare word is in the other claim) → "which source said it?"
+    const claim = quizFor(deck[2], ctx)!;
+    expect(claim.prompt).toBeUndefined();
+    expect(claim.answer).toBe(`s:${A}`);
+    expect(claim.options.map((o) => o.label)).toContain("NEJM randomized trial");
+    expect(claim.proofClaimId).toBe("c1");
+    expect(quizFor(deck[2], ctx)).toEqual(claim); // same card, same question and order
+
+    const link = quizFor(deck.find((c) => c.kind === "LINK")!, ctx)!;
+    expect(link.answer).toBe("CONTRADICTS");
+    expect(link.proofClaimId).toBe("c1");
+
+    const fromA = deck.find((c) => c.kind === "SOURCE" && c.sourceId === A)!;
+    expect(quizFor(fromA, ctx)).toMatchObject({ answer: "c:c1", proofClaimId: "c1" });
+    expect(quizFor(fromA, ctx)!.options).toHaveLength(2);
+    // C gave no claim of its own, and the only section holds every claim: nothing honest to ask → flip only
+    expect(quizFor(deck.find((c) => c.kind === "SOURCE" && c.sourceId === C)!, ctx)).toBeNull();
+    expect(quizFor(deck[1], ctx)).toBeNull();
+  });
+
+  test("T-17-16 quiz fill-in-the-blank: hides a number (or key word), options from other claims, never repeats the answer", () => {
+    const card: Extract<Card, { kind: "CLAIM" }> = { kind: "CLAIM", id: "claim-x", claimId: "x", text: "Apps return 40 percent of lost items within a week.", label: "SUPPORTED", quote: "", sourceId: A, numbers: [], supports: [], contradicts: [] };
+    const ctx = {
+      claims: [
+        { claimId: "x", text: card.text, sourceId: A },
+        { claimId: "y", text: "Only 12 percent of students report a loss.", sourceId: B },
+      ],
+      sectionClaims: new Map(),
+      sourceTitles: new Map([[A, "NEJM"], [B, "Cochrane"]]),
+    };
+    const q = quizFor(card, ctx)!;
+    expect(q.prompt).toBe("Apps return _____ of lost items within a week.");
+    expect(q.answer).toBe("a:40 percent");
+    expect(q.options).toHaveLength(4);
+    expect(q.options.map((o) => o.label)).toContain("12 percent");
+    expect(new Set(q.options.map((o) => o.label)).size).toBe(4);
+    expect(q.proofClaimId).toBe("x");
+
+    const words = { ...card, id: "claim-w", text: "Volunteers organise collection drives across hostels." };
+    const wq = quizFor(words, { ...ctx, claims: [{ claimId: "w", text: words.text, sourceId: A }, { claimId: "z", text: "Students prefer smartphone reminders and campus noticeboards.", sourceId: B }] })!;
+    expect(wq.prompt).toContain("_____");
+    expect(wq.answer).toBe("a:Volunteers");
   });
 
   test("T-17-09 gist + verdicts: long text cut on a sentence; malformed verdicts skipped", () => {

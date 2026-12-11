@@ -34,54 +34,12 @@ export type SourceNode = {
 
 export type SourceMap = { nodes: SourceNode[]; links: SourceLink[] };
 
-export type QuizOption = { value: string; label: string };
-
 export type Card =
   | { kind: "OVERVIEW"; id: string; title: string; sources: number; claims: number; sections: number; counts: TrustCounts; findings: string[] }
   | { kind: "SECTION"; id: string; sectionId: string; index: number; total: number; title: string; gist: string; claimIds: string[]; sourceIds: string[] }
   | { kind: "CLAIM"; id: string; claimId: string; text: string; label: string; quote: string; sourceId: string; numbers: number[]; supports: string[]; contradicts: string[] }
   | { kind: "LINK"; id: string; link: SourceLink; claimText: string; claimId: string }
   | { kind: "SOURCE"; id: string; sourceId: string; node: SourceNode; supportsGiven: number; contradictionsGiven: number; linkedTo: number };
-
-/** What the user guesses on a card, and the right answer (from data, never a model). Cards without a quiz flip only. */
-export function quizFor(card: Card): { question: string; options: QuizOption[]; answer: string } | null {
-  switch (card.kind) {
-    case "CLAIM":
-      return {
-        question: "How well do the sources back this claim?",
-        options: [
-          { value: "SUPPORTED", label: "Supported" },
-          { value: "WEAK", label: "Weak" },
-          { value: "CONFLICTING", label: "Conflicting" },
-          { value: "NO_SOURCE", label: "No source" },
-        ],
-        answer: card.label,
-      };
-    case "LINK":
-      return {
-        question: "Does the first source agree with the second?",
-        options: [
-          { value: "SUPPORTS", label: "It supports it" },
-          { value: "CONTRADICTS", label: "It contradicts it" },
-        ],
-        answer: card.link.kind,
-      };
-    case "SOURCE":
-      return card.node.tier === "HIGH" || card.node.tier === "MEDIUM" || card.node.tier === "LOW"
-        ? {
-            question: "How credible is this source?",
-            options: [
-              { value: "HIGH", label: "High" },
-              { value: "MEDIUM", label: "Medium" },
-              { value: "LOW", label: "Low" },
-            ],
-            answer: card.node.tier,
-          }
-        : null;
-    default:
-      return null;
-  }
-}
 
 /** A claim's stored verdicts (labelReason.verdicts): which source said what about it. Malformed entries are skipped. */
 export function claimVerdicts(claim: Claim | undefined): { sourceId: string; verdict: string }[] {

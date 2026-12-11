@@ -8,12 +8,14 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { FlipCard, LinkedCards, ScoreChip, type Answer } from "@/components/explorer/flip-card";
 import { Button } from "@/components/ui/button";
 import type { components } from "@/lib/api/schema";
-import { NO_SCORE, buildDeck, cardHref, cardIndex, quizFor, scoreAnswer, scoreWords, sourceMap, type Card, type Score } from "@/lib/report-cards";
+import { quizContext, quizFor } from "@/lib/report-quiz";
+import { NO_SCORE, buildDeck, cardHref, cardIndex, scoreAnswer, scoreWords, sourceMap, type Card, type Score } from "@/lib/report-cards";
 import { cn } from "@/lib/utils";
 
 import {
   CopyLinkButton,
   EYEBROW,
+  QuizProof,
   ReportBack,
   ReportCardActions,
   ReportFront,
@@ -69,7 +71,8 @@ export function FlashcardDeck({ report, baseHref, initialCardId, onCardChange, .
   const { copied, copy } = useCopyLink();
   const done = pos >= cards.length;
   const card = done ? null : cards[pos];
-  const quiz = card ? quizFor(card) : null;
+  const ctx = useMemo(() => quizContext(report), [report]);
+  const quiz = card ? quizFor(card, ctx) : null;
   const answer = card ? answers[card.id] : undefined;
 
   useEffect(() => {
@@ -220,9 +223,10 @@ export function FlashcardDeck({ report, baseHref, initialCardId, onCardChange, .
             {card ? (
               <FlipCard
                 eyebrow={EYEBROW[card.kind]}
-                front={<ReportFront card={card} nodes={nodes} />}
+                front={<ReportFront card={card} nodes={nodes} prompt={quiz?.prompt} />}
                 back={
                   <>
+                    <QuizProof quiz={quiz} card={card} report={report} nodes={nodes} />
                     <ReportBack card={card} report={report} nodes={nodes} />
                     <LinkedCards items={linkedItems(card, index, nodes)} onGo={follow} />
                   </>
