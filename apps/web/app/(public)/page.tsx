@@ -38,7 +38,7 @@ export default function LandingPage() {
           <Logo />
           <nav aria-label="Account" className="flex items-center gap-2">
             <ThemeToggle />
-            <Link href="/login" className={buttonVariants({ variant: "ghost", size: "sm" })}>
+            <Link href="/login" className={`${buttonVariants({ variant: "ghost", size: "sm" })} max-[380px]:hidden`}>
               Sign in
             </Link>
             <Link href="/login" className={buttonVariants({ variant: "primary", size: "sm" })}>

@@ -252,6 +252,21 @@ function PlanEditor({ run, onReload }: { run: Run; onReload: () => void }) {
         </aside>
       </div>
 
+      {/* Phones: the estimate lives far below the cards, so keep [Approve and start] in reach (APPFLOW §18). */}
+      <div className="sticky bottom-0 z-10 -mx-4 mt-6 flex items-center gap-3 border-t border-border bg-background/95 px-4 py-3 backdrop-blur lg:hidden">
+        <p className="flex-1 text-caption text-muted-foreground">
+          {est ? (
+            <>
+              <span className="tabular font-semibold text-foreground">{est.total}</span> steps · about{" "}
+              <span className="tabular">{est.minutes}</span> min
+            </>
+          ) : null}
+        </p>
+        <Button variant="primary" loading={approve.isPending} disabled={busy || !est} onClick={() => void start()}>
+          <Rocket aria-hidden /> Approve and start
+        </Button>
+      </div>
+
     </div>
   );
 }

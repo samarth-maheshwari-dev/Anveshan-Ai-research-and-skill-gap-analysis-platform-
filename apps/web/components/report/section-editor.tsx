@@ -219,12 +219,12 @@ export function SectionEditor({ reportId, section }: SectionEditorProps) {
         <h2 id={`sec-${sectionId}`} className="text-heading-lg font-semibold">
           {title}
         </h2>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-x-2 max-sm:w-full max-sm:justify-end">
           <span
             role="status"
             aria-live="polite"
             data-save-state={state}
-            className={cn("font-mono text-micro", state === "conflict" || state === "error" ? "text-danger" : "text-subtle-foreground")}
+            className={cn("whitespace-nowrap font-mono text-micro max-sm:mr-auto", state === "conflict" || state === "error" ? "text-danger" : "text-subtle-foreground")}
           >
             {saveStateText(state)}
           </span>
