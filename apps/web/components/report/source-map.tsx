@@ -118,7 +118,7 @@ export function SourceMapView({ report, focusId, onFocusChange, cardIds, onOpenC
   }
 
   return (
-    <section aria-label="Source web" className="stage grid gap-5 rounded-3xl border border-glass-border p-4 md:p-5 lg:grid-cols-[minmax(0,1fr)_20rem]">
+    <section aria-label="Source web" className="stage grid grid-cols-[minmax(0,1fr)] gap-5 rounded-3xl border border-glass-border p-4 md:p-5 lg:grid-cols-[minmax(0,1fr)_20rem]">
       {toolbar && <div className="lg:col-span-2">{toolbar}</div>}
       <div className="min-w-0">
         <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Show links">
