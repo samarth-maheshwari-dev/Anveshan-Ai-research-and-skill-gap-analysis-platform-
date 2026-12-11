@@ -37,10 +37,12 @@ const TIER_RING: Record<string, string> = {
   LOW: "stroke-trust-weak",
 };
 
-/** Canvas per screen: a phone gets a smaller canvas so circles and words keep a readable size when scaled down. */
-const WIDE = { W: 760, H: 520, label: 26 };
-const PHONE = { W: 340, H: 400, label: 16 };
+/** Per screen: smallest ring radius and longest label. A phone keeps both small so words stay readable when scaled down. */
+export const WIDE = { minR: 170, label: 26 };
+export const PHONE = { minR: 100, label: 14 };
 type Canvas = typeof WIDE;
+/** Approx. px per label character (caption size) — reserves room for names outside the ring. */
+export const CHAR = 6.6;
 
 const PHONE_QUERY = "(max-width: 639px)";
 function usePhone() {
@@ -55,18 +57,39 @@ function usePhone() {
   );
 }
 
-type Placed = SourceNode & { x: number; y: number; r: number };
+type Placed = SourceNode & { x: number; y: number; r: number; a: number };
+type Web = { nodes: Placed[]; W: number; H: number };
 
-/** Sources on a circle, most-cited first from the top, so the same report always draws the same picture. */
-function layout(nodes: SourceNode[], { W, H }: Canvas): Placed[] {
+/**
+ * Sources on a ring, most-cited first from the top, so the same report always draws the same picture. The ring grows
+ * with the number of sources so neighbouring circles never touch, circles get smaller when there are many, and the
+ * canvas keeps room around the ring for the names (they sit outside it, pointing away from the centre).
+ */
+export function layout(nodes: SourceNode[], { minR, label }: Canvas): Web {
+  const n = nodes.length;
+  const cap = n <= 12 ? 30 : n <= 20 ? 22 : 17;
+  const R = Math.max(minR, (n * (2 * cap + 10)) / (2 * Math.PI));
+  const mx = label * CHAR + 12;
+  const W = Math.round(2 * (R + cap + mx));
+  const H = Math.round(2 * (R + cap + 34));
   const cx = W / 2;
   const cy = H / 2;
-  const R = Math.min(W, H) / 2 - (W < 600 ? 48 : 70);
-  return nodes.map((n, i) => {
-    const a = -Math.PI / 2 + (i / Math.max(1, nodes.length)) * Math.PI * 2;
-    const r = Math.min(30, 14 + 4 * Math.sqrt(n.claimCount));
-    return nodes.length === 1 ? { ...n, x: cx, y: cy, r } : { ...n, x: cx + Math.cos(a) * R, y: cy + Math.sin(a) * R, r };
+  const placed = nodes.map((node, i) => {
+    const a = -Math.PI / 2 + (i / Math.max(1, n)) * Math.PI * 2;
+    const r = Math.min(cap, 12 + 3.5 * Math.sqrt(node.claimCount));
+    return n === 1 ? { ...node, x: cx, y: cy, r, a } : { ...node, x: cx + Math.cos(a) * R, y: cy + Math.sin(a) * R, r, a };
   });
+  return { nodes: placed, W, H };
+}
+
+/** Where a name goes: just outside its circle, away from the ring's centre, anchored so it grows outward. */
+export function labelAt(p: Placed) {
+  const cos = Math.cos(p.a);
+  const sin = Math.sin(p.a);
+  const d = p.r + 8;
+  const anchor = cos > 0.35 ? "start" : cos < -0.35 ? "end" : "middle";
+  const dy = sin > 0.35 ? 12 : sin < -0.35 ? -4 : 4;
+  return { x: p.x + cos * d, y: p.y + sin * d + dy, anchor } as const;
 }
 
 /** A gently bent line from the edge of one circle to the edge of the other (arrow tip lands on the border). */
@@ -94,8 +117,8 @@ function curve(a: Placed, b: Placed): string {
 export function SourceMapView({ report, focusId, onFocusChange, cardIds, onOpenCard, onOpenClaim, toolbar }: SourceMapViewProps) {
   const map = useMemo(() => sourceMap(report), [report]);
   const canvas = usePhone() ? PHONE : WIDE;
-  const { W, H } = canvas;
-  const placed = useMemo(() => layout(map.nodes, canvas), [map.nodes, canvas]);
+  const web = useMemo(() => layout(map.nodes, canvas), [map.nodes, canvas]);
+  const { W, H, nodes: placed } = web;
   const byId = useMemo(() => new Map(placed.map((p) => [p.id, p])), [placed]);
   const [shown, setShown] = useState<Record<LinkKind, boolean>>({ SUPPORTS: true, CONTRADICTS: true, CO_CITED: true });
   const [selected, setSelected] = useState<string | null>(focusId && (byId.has(focusId) || map.links.some((l) => l.id === focusId)) ? focusId : null);
@@ -218,10 +241,9 @@ export function SourceMapView({ report, focusId, onFocusChange, cardIds, onOpenC
 
             {placed.map((n, i) => {
               const on = active === n.id;
-              const showLabel = placed.length <= (canvas === PHONE ? 8 : 14) || on || near.has(n.id);
-              // Words grow toward the middle, so a label never runs off the canvas edge.
-              const side = n.x < W / 2 - 40 ? "start" : n.x > W / 2 + 40 ? "end" : "middle";
-              const below = n.y >= H / 2 - 1;
+              // Few sources: every name. Many: only the circle in focus, so names never pile on each other.
+              const showLabel = placed.length <= (canvas === PHONE ? 8 : 12) || on || selected === n.id;
+              const at = labelAt(n);
               return (
                 <m.g
                   key={n.id}
@@ -249,9 +271,9 @@ export function SourceMapView({ report, focusId, onFocusChange, cardIds, onOpenC
                   </text>
                   {showLabel && (
                     <text
-                      x={side === "start" ? n.x - n.r : side === "end" ? n.x + n.r : n.x}
-                      y={below ? n.y + n.r + 16 : n.y - n.r - 9}
-                      textAnchor={side}
+                      x={at.x}
+                      y={at.y}
+                      textAnchor={at.anchor}
                       className="pointer-events-none fill-muted-foreground text-caption"
                     >
                       {n.title.length > canvas.label ? `${n.title.slice(0, canvas.label - 1)}…` : n.title}
