@@ -41,10 +41,10 @@ export type ExplorerActions = {
 
 export const EYEBROW: Record<Card["kind"], string> = {
   OVERVIEW: "Start here",
-  SECTION: "Part of the report",
-  CLAIM: "Claim check",
-  LINK: "How sources connect",
-  SOURCE: "Know your source",
+  SECTION: "One part of the report",
+  CLAIM: "Fact check",
+  LINK: "Do sources agree?",
+  SOURCE: "Meet a source",
 };
 
 /** The icon a card wears in "Linked cards" chips. */
@@ -134,7 +134,7 @@ export function ReportFront({ card, nodes, prompt }: { card: Card; nodes: Map<st
             Part {card.index} of {card.total}
           </p>
           <h3 className="mt-2 font-display text-heading-md font-semibold @2xl:text-heading-lg">{card.title}</h3>
-          <p className="mt-4 text-body text-muted-foreground">What does this part of the report say? Think about it, then flip.</p>
+          <p className="mt-4 text-body text-muted-foreground">Read the title, think what this part is about, then answer below.</p>
           {card.sourceIds.length > 0 && (
             <p className="mt-4 text-caption text-subtle-foreground">
               Built on {card.sourceIds.length} source{card.sourceIds.length === 1 ? "" : "s"}
@@ -162,13 +162,19 @@ export function ReportFront({ card, nodes, prompt }: { card: Card; nodes: Map<st
       return (
         <>
           <div className="flex flex-col items-start gap-2 @lg:flex-row @lg:items-center">
-            <SourcePill node={nodes.get(card.link.from)} />
+            <span className="flex min-w-0 items-center gap-1.5">
+              <span className="shrink-0 text-caption font-semibold text-subtle-foreground">Source 1</span>
+              <SourcePill node={nodes.get(card.link.from)} />
+            </span>
             <span className="flex size-8 shrink-0 items-center justify-center rounded-full border-2 border-dashed border-primary font-mono text-body font-semibold text-primary">
               ?
             </span>
-            <SourcePill node={nodes.get(card.link.to)} />
+            <span className="flex min-w-0 items-center gap-1.5">
+              <span className="shrink-0 text-caption font-semibold text-subtle-foreground">Source 2</span>
+              <SourcePill node={nodes.get(card.link.to)} />
+            </span>
           </div>
-          <p className="mt-5 text-caption text-muted-foreground">The second source made this claim:</p>
+          <p className="mt-5 text-caption text-muted-foreground">Source 2 said:</p>
           <p className="mt-1 text-body font-medium">“{card.claimText}”</p>
         </>
       );

@@ -14,6 +14,8 @@ export type QuizOption = { value: string; label: string };
 
 export type Quiz = {
   question: string;
+  /** One plain sentence under the question: what to do and what the options are. */
+  hint?: string;
   /** Fill-in-the-blank: the claim with the answer hidden. The card front shows this instead of the claim. */
   prompt?: string;
   options: QuizOption[];
@@ -74,19 +76,11 @@ function choice(seed: string, question: string, right: QuizOption, wrong: QuizOp
   return { question, options: shuffle([right, ...distinct.slice(0, 3)], seed), answer: right.value, ...extra };
 }
 
-// ---------- fill in the blank ----------
-
-const STOP = new Set(
-  "about above after again against among because been before being below between both could does doing during each from further having here into itself more most other ought same should some such than that their theirs them themselves then there these they this those through under until very were what when where which while whom with would your yours also many much often usually people report reports study studies shows show found finds according said says using used make makes".split(
-    " ",
-  ),
-);
+// ---------- fill in the missing number ----------
 
 const NUMBER = /\b\d[\d,]*(?:\.\d+)?\s?(?:%|percent|per cent|million|billion|lakh|crore|thousand|years?|months?|weeks?|days?|hours?|minutes?|times)?/gi;
-const WORD = /\b[A-Za-z][A-Za-z-]{5,}\b/g;
 
 const numbersIn = (t: string) => [...t.matchAll(NUMBER)].map((m) => m[0].trim()).filter((s) => /\d/.test(s));
-const wordsIn = (t: string) => [...t.matchAll(WORD)].map((m) => m[0]).filter((w) => !STOP.has(w.toLowerCase()));
 const same = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
 
 /** "40 percent" → ["80 percent", "20 percent", "50 percent"]: same unit, clearly different values. */
@@ -100,38 +94,53 @@ function numberVariants(token: string): string[] {
   return [fmt(n * 2), fmt(n / 2), fmt(n + (n >= 10 ? 10 : 1))].filter((v) => v !== token);
 }
 
-/** Hide the most telling part of the claim: a number if it has one, else its longest content word. */
+/**
+ * Hide the claim's number (the fact a reader should remember). Claims without a number are not blanked: hiding a
+ * random long word made questions nobody could reason about.
+ */
 function clozeFor(card: Extract<Card, { kind: "CLAIM" }>, ctx: QuizContext): Quiz | null {
   const others = ctx.claims.filter((c) => c.claimId !== card.claimId);
-  const nums = numbersIn(card.text);
-  let answer: string | undefined;
-  let pool: string[] = [];
-  if (nums.length) {
-    answer = nums[0]!;
-    pool = [...others.flatMap((c) => numbersIn(c.text)), ...numberVariants(answer)];
-  } else {
-    const words = wordsIn(card.text).sort((a, b) => b.length - a.length);
-    answer = words[0];
-    if (answer) pool = others.flatMap((c) => wordsIn(c.text)).filter((w) => Math.abs(w.length - answer!.length) <= 4);
-  }
+  const answer = numbersIn(card.text)[0];
   if (!answer) return null;
+  const pool = [...others.flatMap((c) => numbersIn(c.text)), ...numberVariants(answer)];
   const at = card.text.indexOf(answer);
   if (at < 0) return null;
   const wrong = [...new Set(pool.filter((p) => !same(p, answer!) && !card.text.toLowerCase().includes(p.toLowerCase())))];
   if (wrong.length < 2) return null;
   const opts = pickSome(wrong, 3, `${card.id}:pool`).map((w) => ({ value: `w:${w}`, label: w }));
-  return choice(card.id, "Fill in the blank: what did the report find?", { value: `a:${answer}`, label: answer }, opts, {
+  return choice(card.id, "Which number is missing?", { value: `a:${answer}`, label: answer }, opts, {
+    hint: "One number is hidden in the sentence. Pick the one the report found.",
     prompt: `${card.text.slice(0, at)}_____${card.text.slice(at + answer.length)}`,
     proofClaimId: card.claimId,
   });
 }
 
-/** Which source said it — used when a claim has nothing good to blank out. */
+/** Plain words for each trust label (computed by code, RULES §0.8), used as the answer options. */
+const STRENGTH: { value: string; label: string }[] = [
+  { value: "SUPPORTED", label: "Strong: other sources back it up" },
+  { value: "WEAK", label: "Weak: little proof found" },
+  { value: "CONFLICTING", label: "Disputed: sources disagree" },
+  { value: "NO_SOURCE", label: "No source found" },
+];
+
+/** "How strong is the proof?" — for claims without a number. The answer is the claim's own trust label. */
+function strengthFor(card: Extract<Card, { kind: "CLAIM" }>): Quiz | null {
+  if (!STRENGTH.some((o) => o.value === card.label)) return null;
+  return {
+    question: "How strong is the proof for this fact?",
+    hint: "Guess, then the card flips to show what the sources actually say.",
+    options: STRENGTH.map((o) => ({ value: `t:${o.value}`, label: o.label })),
+    answer: `t:${card.label}`,
+    proofClaimId: card.claimId,
+  };
+}
+
+/** Which source said it — used when a claim has neither a number nor a trust label. */
 function whichSource(card: Extract<Card, { kind: "CLAIM" }>, ctx: QuizContext): Quiz | null {
   const right = ctx.sourceTitles.get(card.sourceId);
   if (!right) return null;
   const others = [...ctx.sourceTitles].filter(([id]) => id !== card.sourceId).map(([id, title]) => ({ value: `s:${id}`, label: short(title) }));
-  return choice(card.id, "Which source does this claim come from?", { value: `s:${card.sourceId}`, label: short(right) }, pickSome(others, 3, card.id), {
+  return choice(card.id, "Which source does this fact come from?", { value: `s:${card.sourceId}`, label: short(right) }, pickSome(others, 3, card.id), {
     proofClaimId: card.claimId,
   });
 }
@@ -144,29 +153,38 @@ function whichClaim(seed: string, question: string, own: QuizClaim[], others: Qu
   return choice(seed, question, { value: `c:${right.claimId}`, label: short(right.text) }, wrong, { proofClaimId: right.claimId });
 }
 
+const withHint = (q: Quiz | null, hint: string): Quiz | null => (q ? { ...q, hint } : null);
+
 /** The question for a card, or null when the card only flips (the overview). */
 export function quizFor(card: Card, ctx: QuizContext): Quiz | null {
   switch (card.kind) {
     case "CLAIM":
-      return clozeFor(card, ctx) ?? whichSource(card, ctx);
+      return clozeFor(card, ctx) ?? strengthFor(card) ?? whichSource(card, ctx);
     case "SECTION": {
       const ids = ctx.sectionClaims.get(card.sectionId) ?? new Set(card.claimIds);
       const own = ctx.claims.filter((c) => ids.has(c.claimId));
-      return whichClaim(card.id, `Which of these does “${card.title}” say?`, own, ctx.claims.filter((c) => !ids.has(c.claimId)));
+      return withHint(
+        whichClaim(card.id, `What does the part “${card.title}” say?`, own, ctx.claims.filter((c) => !ids.has(c.claimId))),
+        "Only one of these comes from this part of the report.",
+      );
     }
     case "SOURCE":
-      return whichClaim(
+      return withHint(
+        whichClaim(
         card.id,
-        "Which of these claims came from this source?",
+        "Which fact did this source give the report?",
         ctx.claims.filter((c) => c.sourceId === card.sourceId),
         ctx.claims.filter((c) => c.sourceId !== card.sourceId),
+        ),
+        "Only one of these came from this source.",
       );
     case "LINK":
       return {
-        question: "The first source checked this claim from the second one. What did it find?",
+        question: "Do these two sources agree?",
+        hint: "Source 2 made the claim below. Source 1 read it too. Did it agree?",
         options: [
-          { value: "SUPPORTS", label: "It backs the claim up" },
-          { value: "CONTRADICTS", label: "It says the opposite" },
+          { value: "SUPPORTS", label: "Yes, they agree" },
+          { value: "CONTRADICTS", label: "No, they disagree" },
         ],
         answer: card.link.kind,
         proofClaimId: card.claimId,

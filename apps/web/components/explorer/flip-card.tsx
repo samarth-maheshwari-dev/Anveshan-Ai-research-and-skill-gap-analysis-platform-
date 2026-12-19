@@ -42,7 +42,8 @@ export function FlipCard({ eyebrow, front, back, quiz, answer, flipped, onFlip, 
         {front}
         {quiz ? (
           <div className="mt-6">
-            <p className="text-body-sm font-medium">{quiz.question}</p>
+            <p className="text-body font-semibold">{quiz.question}</p>
+            {quiz.hint && <p className="mt-0.5 text-caption text-muted-foreground">{quiz.hint}</p>}
             <div className={cn("mt-3 grid gap-2", size === "deck" && quiz.options.length > 2 && quiz.options.every((o) => o.label.length <= 40) && "sm:grid-cols-2")}>
               {quiz.options.map((o, i) => {
                 const isRight = !!answer && o.value === quiz.answer;

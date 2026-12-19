@@ -94,16 +94,23 @@ describe("Report Explorer (S-08 flashcards + source map)", () => {
     const ctx = quizContext(report);
     expect(quizFor(deck[0], ctx)).toBeNull(); // overview only flips
 
-    // c1 has nothing good to blank out (its only rare word is in the other claim) → "which source said it?"
+    // c1 has no number to blank out → "how strong is the proof?", answered by its own (code-computed) trust label
     const claim = quizFor(deck[2], ctx)!;
     expect(claim.prompt).toBeUndefined();
-    expect(claim.answer).toBe(`s:${A}`);
-    expect(claim.options.map((o) => o.label)).toContain("NEJM randomized trial");
+    expect(claim.question).toBe("How strong is the proof for this fact?");
+    expect(claim.answer).toBe("t:CONFLICTING");
+    expect(claim.options.map((o) => o.value)).toEqual(["t:SUPPORTED", "t:WEAK", "t:CONFLICTING", "t:NO_SOURCE"]);
+    expect(claim.hint).toBeTruthy();
     expect(claim.proofClaimId).toBe("c1");
+    // no trust label either → "which source said it?"
+    const unlabelled = quizFor({ ...(deck[2] as Extract<Card, { kind: "CLAIM" }>), label: "" }, ctx)!;
+    expect(unlabelled.answer).toBe(`s:${A}`);
+    expect(unlabelled.options.map((o) => o.label)).toContain("NEJM randomized trial");
     expect(quizFor(deck[2], ctx)).toEqual(claim); // same card, same question and order
 
     const link = quizFor(deck.find((c) => c.kind === "LINK")!, ctx)!;
     expect(link.answer).toBe("CONTRADICTS");
+    expect(link.question).toBe("Do these two sources agree?");
     expect(link.proofClaimId).toBe("c1");
 
     const fromA = deck.find((c) => c.kind === "SOURCE" && c.sourceId === A)!;
@@ -114,7 +121,7 @@ describe("Report Explorer (S-08 flashcards + source map)", () => {
     expect(quizFor(deck[1], ctx)).toBeNull();
   });
 
-  test("T-17-16 quiz fill-in-the-blank: hides a number (or key word), options from other claims, never repeats the answer", () => {
+  test("T-17-16 quiz fill-in-the-blank: hides a number only, options from other claims, never repeats the answer", () => {
     const card: Extract<Card, { kind: "CLAIM" }> = { kind: "CLAIM", id: "claim-x", claimId: "x", text: "Apps return 40 percent of lost items within a week.", label: "SUPPORTED", quote: "", sourceId: A, numbers: [], supports: [], contradicts: [] };
     const ctx = {
       claims: [
@@ -134,8 +141,9 @@ describe("Report Explorer (S-08 flashcards + source map)", () => {
 
     const words = { ...card, id: "claim-w", text: "Volunteers organise collection drives across hostels." };
     const wq = quizFor(words, { ...ctx, claims: [{ claimId: "w", text: words.text, sourceId: A }, { claimId: "z", text: "Students prefer smartphone reminders and campus noticeboards.", sourceId: B }] })!;
-    expect(wq.prompt).toContain("_____");
-    expect(wq.answer).toBe("a:Volunteers");
+    // no number: no random word is blanked; the card asks how strong the proof is instead
+    expect(wq.prompt).toBeUndefined();
+    expect(wq.answer).toBe("t:SUPPORTED");
   });
 
   test("T-17-09 gist + verdicts: long text cut on a sentence; malformed verdicts skipped", () => {
