@@ -1,6 +1,6 @@
 "use client";
 
-import { CircleCheck, Flame, RotateCcw, Swords, Trophy, type LucideIcon } from "lucide-react";
+import { CircleCheck, CircleX, Flame, RotateCcw, Swords, Trophy, type LucideIcon } from "lucide-react";
 import { AnimatePresence } from "motion/react";
 import * as m from "motion/react-m";
 import type { ReactNode } from "react";
@@ -8,7 +8,8 @@ import type { ReactNode } from "react";
 import type { Score } from "@/lib/report-cards";
 import { cn } from "@/lib/utils";
 
-export type Quiz = { question: string; options: { value: string; label: string }[]; answer: string };
+export type { Quiz } from "@/lib/report-quiz";
+import type { Quiz } from "@/lib/report-quiz";
 export type Answer = { pick: string; correct: boolean };
 
 type FlipCardProps = {
@@ -41,9 +42,13 @@ export function FlipCard({ eyebrow, front, back, quiz, answer, flipped, onFlip, 
         {front}
         {quiz ? (
           <div className="mt-6">
-            <p className="text-body-sm font-medium">{quiz.question}</p>
-            <div className={cn("mt-3 grid gap-2", size === "deck" && quiz.options.length > 2 && "sm:grid-cols-2")}>
-              {quiz.options.map((o, i) => (
+            <p className="text-body font-semibold">{quiz.question}</p>
+            {quiz.hint && <p className="mt-0.5 text-caption text-muted-foreground">{quiz.hint}</p>}
+            <div className={cn("mt-3 grid gap-2", size === "deck" && quiz.options.length > 2 && quiz.options.every((o) => o.label.length <= 40) && "sm:grid-cols-2")}>
+              {quiz.options.map((o, i) => {
+                const isRight = !!answer && o.value === quiz.answer;
+                const isWrongPick = !!answer && o.value === answer.pick && !answer.correct;
+                return (
                 <button
                   key={o.value}
                   type="button"
@@ -52,14 +57,22 @@ export function FlipCard({ eyebrow, front, back, quiz, answer, flipped, onFlip, 
                     onPick?.(o.value);
                   }}
                   disabled={!!answer}
-                  className="glass group flex min-h-11 items-center gap-3 rounded-lg px-4 py-2 text-left text-body-sm font-medium transition-[background-color,transform] duration-150 hover:-translate-y-0.5 hover:bg-primary-soft disabled:opacity-60"
+                  aria-label={isRight ? `${o.label} (right answer)` : isWrongPick ? `${o.label} (your answer, wrong)` : undefined}
+                  className={cn(
+                    "glass group flex min-h-11 items-center gap-3 rounded-lg border px-4 py-2 text-left text-body-sm font-medium transition-[background-color,transform] duration-150",
+                    !answer && "border-transparent hover:-translate-y-0.5 hover:bg-primary-soft",
+                    isRight && "border-trust-supported bg-trust-supported-bg",
+                    isWrongPick && "border-trust-conflict bg-trust-conflict-bg",
+                    answer && !isRight && !isWrongPick && "border-transparent opacity-60",
+                  )}
                 >
                   <span className="flex size-6 shrink-0 items-center justify-center rounded-sm border border-glass-border font-mono text-micro text-subtle-foreground group-hover:text-primary">
-                    {i + 1}
+                    {isRight ? <CircleCheck aria-hidden className="size-4 text-trust-supported" /> : isWrongPick ? <CircleX aria-hidden className="size-4 text-trust-conflict" /> : i + 1}
                   </span>
-                  {o.label}
+                  <span className="min-w-0 flex-1">{o.label}</span>
                 </button>
-              ))}
+                );
+              })}
             </div>
             {!answer && (
               <button

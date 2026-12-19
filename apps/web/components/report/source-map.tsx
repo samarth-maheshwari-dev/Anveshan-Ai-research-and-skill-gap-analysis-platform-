@@ -26,9 +26,9 @@ type SourceMapViewProps = {
 };
 
 const KIND: Record<LinkKind, { word: string; Icon: typeof CircleCheck; stroke: string; fill: string; dash?: string; chip: string }> = {
-  SUPPORTS: { word: "Supports", Icon: CircleCheck, stroke: "stroke-trust-supported", fill: "fill-trust-supported", chip: "bg-trust-supported-bg text-trust-supported" },
-  CONTRADICTS: { word: "Contradicts", Icon: Swords, stroke: "stroke-trust-conflict", fill: "fill-trust-conflict", dash: "7 4", chip: "bg-trust-conflict-bg text-trust-conflict" },
-  CO_CITED: { word: "Cited together", Icon: Link2, stroke: "stroke-border-strong", fill: "fill-border-strong", dash: "2 5", chip: "bg-surface-2 text-muted-foreground" },
+  SUPPORTS: { word: "Agree", Icon: CircleCheck, stroke: "stroke-trust-supported", fill: "fill-trust-supported", chip: "bg-trust-supported-bg text-trust-supported" },
+  CONTRADICTS: { word: "Disagree", Icon: Swords, stroke: "stroke-trust-conflict", fill: "fill-trust-conflict", dash: "7 4", chip: "bg-trust-conflict-bg text-trust-conflict" },
+  CO_CITED: { word: "Used together", Icon: Link2, stroke: "stroke-border-strong", fill: "fill-border-strong", dash: "2 5", chip: "bg-surface-2 text-muted-foreground" },
 };
 
 const TIER_RING: Record<string, string> = {
@@ -120,7 +120,7 @@ export function SourceMapView({ report, focusId, onFocusChange, cardIds, onOpenC
   const web = useMemo(() => layout(map.nodes, canvas), [map.nodes, canvas]);
   const { W, H, nodes: placed } = web;
   const byId = useMemo(() => new Map(placed.map((p) => [p.id, p])), [placed]);
-  const [shown, setShown] = useState<Record<LinkKind, boolean>>({ SUPPORTS: true, CONTRADICTS: true, CO_CITED: true });
+  const [shown, setShown] = useState<Record<LinkKind, boolean>>({ SUPPORTS: true, CONTRADICTS: true, CO_CITED: false });
   const [selected, setSelected] = useState<string | null>(focusId && (byId.has(focusId) || map.links.some((l) => l.id === focusId)) ? focusId : null);
   const [hover, setHover] = useState<string | null>(null);
 
@@ -147,6 +147,11 @@ export function SourceMapView({ report, focusId, onFocusChange, cardIds, onOpenC
   map.links.forEach((l) => counts[l.kind]++);
   const claims = report.claims ?? {};
   const sources = report.sources ?? {};
+  const [showAll, setShowAll] = useState(false);
+  /** The list below: disagreements first (what a reader must check), then agreements; "used together" is left to the map. */
+  const listed = map.links
+    .filter((l) => l.kind !== "CO_CITED")
+    .sort((a, b) => (a.kind === b.kind ? b.claimIds.length - a.claimIds.length : a.kind === "CONTRADICTS" ? -1 : 1));
 
   if (map.nodes.length === 0) {
     return (
@@ -160,6 +165,7 @@ export function SourceMapView({ report, focusId, onFocusChange, cardIds, onOpenC
   return (
     <section aria-label="Source web" className="stage grid grid-cols-[minmax(0,1fr)] gap-5 rounded-3xl border border-glass-border p-4 md:p-5 lg:grid-cols-[minmax(0,1fr)_20rem]">
       {toolbar && <div className="lg:col-span-2">{toolbar}</div>}
+      <Summary sources={map.nodes.length} agree={counts.SUPPORTS} disagree={counts.CONTRADICTS} />
       <div className="min-w-0">
         <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Show links">
           {(Object.keys(KIND) as LinkKind[]).map((k) => {
@@ -184,7 +190,7 @@ export function SourceMapView({ report, focusId, onFocusChange, cardIds, onOpenC
               </button>
             );
           })}
-          <span className="ml-auto text-caption text-subtle-foreground max-sm:hidden">Circle size = claims it gave · ring = credibility</span>
+          <span className="ml-auto text-caption text-subtle-foreground max-sm:hidden">Bigger circle = the report used it more</span>
         </div>
 
         <div className="glass mt-4 overflow-hidden rounded-2xl">
@@ -284,7 +290,9 @@ export function SourceMapView({ report, focusId, onFocusChange, cardIds, onOpenC
             })}
           </svg>
         </div>
-        <p className="mt-2 text-caption text-subtle-foreground">Tap a circle to see who it agrees and disagrees with. Tap a line to see the claim behind it.</p>
+        <p className="mt-2 text-caption text-subtle-foreground">
+          <span className="font-medium text-foreground">Tip:</span> tap a circle to see one source&apos;s friends and rivals, or tap a line to read the exact claim.
+        </p>
       </div>
 
       <aside aria-label="Details" aria-live="polite" className="lg:sticky lg:top-20 lg:self-start">
@@ -318,19 +326,64 @@ export function SourceMapView({ report, focusId, onFocusChange, cardIds, onOpenC
         </m.div>
       </aside>
 
-      <details className="glass rounded-xl p-4 lg:col-span-2">
-        <summary className="cursor-pointer text-body-sm font-medium">All {map.links.length} connections in words</summary>
-        <ul className="mt-3 space-y-2">
-          {map.links.map((l) => (
-            <li key={l.id}>
-              <button type="button" onClick={() => select(l.id)} className="text-left text-body-sm hover:text-primary">
-                <LinkSentence link={l} byId={byId} />
-              </button>
-            </li>
-          ))}
-        </ul>
-      </details>
+      {listed.length > 0 && (
+        <div className="glass rounded-xl p-4 lg:col-span-2">
+          <p className="text-body-sm font-semibold">The same, as a simple list</p>
+          <p className="text-caption text-subtle-foreground">Disagreements first: those are the facts worth a second look.</p>
+          <ul className="mt-3 divide-y divide-border">
+            {(showAll ? listed : listed.slice(0, 6)).map((l) => (
+              <li key={l.id}>
+                <button type="button" onClick={() => select(l.id)} className="flex w-full items-start gap-3 py-2.5 text-left text-body-sm hover:text-primary">
+                  <KindChip kind={l.kind} />
+                  <LinkSentence link={l} byId={byId} />
+                </button>
+              </li>
+            ))}
+          </ul>
+          {listed.length > 6 && (
+            <Button size="sm" variant="ghost" className="mt-2" onClick={() => setShowAll((v) => !v)}>
+              {showAll ? "Show less" : `Show all ${listed.length}`}
+            </Button>
+          )}
+        </div>
+      )}
     </section>
+  );
+}
+
+/** Source titles can be a whole sentence; one line is enough to recognise them (full title on hover). */
+function shortTitle(t: string, max = 60) {
+  return t.length > max ? `${t.slice(0, max - 1).trimEnd()}…` : t;
+}
+
+/** One-glance answer before the map: how many sources, how often they agree and disagree, and what that means. */
+function Summary({ sources, agree, disagree }: { sources: number; agree: number; disagree: number }) {
+  const checked = agree + disagree;
+  const verdict =
+    checked === 0
+      ? "No source checked another one, so each fact rests on its own source."
+      : disagree === 0
+        ? "The sources agree with each other. That makes this report easier to trust."
+        : disagree <= agree
+          ? "Mostly agreement, with a few disagreements worth a look (red below)."
+          : "Sources often disagree here. Read the red ones before you rely on a fact.";
+  const tiles = [
+    { n: sources, word: sources === 1 ? "source read" : "sources read", ink: "text-foreground" },
+    { n: agree, word: agree === 1 ? "time they agree" : "times they agree", ink: "text-trust-supported" },
+    { n: disagree, word: disagree === 1 ? "time they disagree" : "times they disagree", ink: "text-trust-conflict" },
+  ];
+  return (
+    <div className="glass rounded-2xl p-4 md:p-5 lg:col-span-2">
+      <p className="text-body font-semibold">{verdict}</p>
+      <dl className="mt-3 grid grid-cols-3 gap-3">
+        {tiles.map((t) => (
+          <div key={t.word}>
+            <dt className={cn("tabular font-display text-heading-lg font-semibold", t.ink)}>{t.n}</dt>
+            <dd className="text-caption text-muted-foreground">{t.word}</dd>
+          </div>
+        ))}
+      </dl>
+    </div>
   );
 }
 
@@ -348,8 +401,8 @@ function LinkSentence({ link, byId }: { link: SourceLink; byId: Map<string, Plac
   const a = byId.get(link.from);
   const b = byId.get(link.to);
   const tag = (n: Placed | undefined) => (
-    <span className="font-medium">
-      {numbersText(n?.numbers ?? [])} {n?.title}
+    <span className="font-medium" title={n?.title}>
+      {numbersText(n?.numbers ?? [])} {shortTitle(n?.title ?? "")}
     </span>
   );
   if (link.kind === "CO_CITED")
@@ -360,7 +413,7 @@ function LinkSentence({ link, byId }: { link: SourceLink; byId: Map<string, Plac
     );
   return (
     <span>
-      {tag(a)} {link.kind === "SUPPORTS" ? "supports" : "contradicts"} {tag(b)} on {link.claimIds.length} claim{link.claimIds.length === 1 ? "" : "s"}.
+      {tag(a)} {link.kind === "SUPPORTS" ? "agrees with" : "disagrees with"} {tag(b)} on {link.claimIds.length} fact{link.claimIds.length === 1 ? "" : "s"}.
     </span>
   );
 }
@@ -380,7 +433,7 @@ function Guide({ map, byId, onSelect, onOpenCard }: { map: ReturnType<typeof sou
   return (
     <Panel title="How to read this web">
       <p className="mt-2 text-body-sm text-muted-foreground">
-        Each circle is a source. A line means one source checked another&apos;s claim. Green means it agreed, red dashes mean it disagreed, and grey dots mean the report used both for the same part.
+        Each circle is one source the report read. A <span className="font-medium text-trust-supported">green line</span> means two sources say the same thing. A <span className="font-medium text-trust-conflict">red dashed line</span> means they disagree.
       </p>
       {hub && (
         <button type="button" onClick={() => onSelect(hub.id)} className="glass mt-4 block w-full rounded-lg p-3 text-left transition-colors duration-150 hover:bg-primary-soft">
