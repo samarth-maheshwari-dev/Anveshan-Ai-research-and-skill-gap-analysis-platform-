@@ -4,26 +4,26 @@ import { useQueryClient } from "@tanstack/react-query";
 import {
   CircleAlert,
   CircleCheck,
-  CircleDashed,
   CirclePause,
   ExternalLink,
   FileText,
-  Info,
   LoaderCircle,
   Pause,
   Play,
   RotateCcw,
   Square,
   Swords,
-  TriangleAlert,
 } from "lucide-react";
+import Image from "next/image";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useEffect, useMemo, useRef, useState } from "react";
 
 import { Alert } from "@/components/anveshan/alert";
 import { ErrorLine } from "@/components/anveshan/error-line";
 import { TierBadge } from "@/components/anveshan/trust-label";
+import { FrogMascot, type FrogMascotState } from "@/components/ui/ai-agent-mascot";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Badge, Overline, Skeleton } from "@/components/ui/card";
 import { ApiError } from "@/lib/api/errors";
@@ -116,31 +116,11 @@ export function LiveView() {
     return <ErrorLine message="Couldn't load this research." onRetry={() => void run.refetch()} />;
   }
   const r = run.data;
-  const s = STATUS[r.status ?? "RUNNING"];
   const progress = Math.round(Number(r.progress ?? 0));
 
   return (
     <div className="mx-auto max-w-6xl">
-      <Overline>Research</Overline>
-      <h1 className="mt-3 text-heading-lg font-semibold md:text-display-lg">{r.topic}</h1>
-      <div className="mt-4 flex flex-wrap items-center gap-3">
-        <Badge className={s.tone}>
-          <s.Icon aria-hidden className={cn(r.status === "RUNNING" && "animate-spin")} /> {s.label}
-        </Badge>
-        {active && (
-          <span className="inline-flex items-center gap-1.5 text-caption text-subtle-foreground">
-            <span aria-hidden className={cn("size-2 rounded-full", live ? "bg-primary" : "bg-border-strong")} />
-            {live ? "Live" : "Reconnecting…"}
-          </span>
-        )}
-        {r.status === "PAUSED" && r.pauseReason && r.pauseReason !== "USER" && (
-          <span className="text-body-sm text-muted-foreground">
-            The service is busy right now. It resumes on its own
-            {r.resumeAt ? ` at ${new Date(r.resumeAt).toLocaleTimeString()}` : ""}.
-          </span>
-        )}
-      </div>
-
+      <LiveHero run={r} progress={progress} live={live} active={active} events={events} />
       {r.status === "COMPLETED" && (
         <Alert
           tone="info"
@@ -161,16 +141,176 @@ export function LiveView() {
       )}
       {r.status === "FAILED" && <FailedNotice run={r} />}
 
-      <div className="mt-6 grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-[17rem_minmax(0,1fr)_20rem]">
-        <StepsPanel run={r} progress={progress} />
+      <div className="mt-6">
         <NowPanel runId={id} active={active} sources={sources.data ?? []} loading={sources.isPending} events={events} />
-        <LogPanel events={events} />
       </div>
     </div>
   );
 }
 
-function StepsPanel({ run, progress }: { run: Run; progress: number }) {
+/** What each stage is doing, in plain words, for the header line under the topic. */
+const DOING: Record<string, string> = {
+  PLAN: "Planning the questions",
+  SEARCH: "Searching the web",
+  FETCH: "Reading sources",
+  RELEVANCE: "Picking the passages that matter",
+  EXTRACT: "Pulling out claims",
+  VERIFY: "Checking each claim against its source",
+  LABEL: "Labelling trust",
+  WRITE_SECTION: "Writing the report",
+  ASSEMBLE: "Putting the report together",
+};
+/** The frog's look for each stage. */
+const LOOK: Record<string, FrogMascotState> = {
+  PLAN: "thinking",
+  SEARCH: "searching",
+  FETCH: "reading",
+  RELEVANCE: "checking",
+  EXTRACT: "working",
+  VERIFY: "checking",
+  LABEL: "thinking",
+  WRITE_SECTION: "writing",
+  ASSEMBLE: "assembling",
+};
+
+/** What the frog says in his cloud, one per stage. */
+const SAYS: Record<string, string> = {
+  PLAN: "Splitting your question into smaller ones.",
+  SEARCH: "Looking for sources on each question.",
+  FETCH: "Opening each source and reading it.",
+  RELEVANCE: "Keeping only the passages that answer you.",
+  EXTRACT: "Writing down each claim and where it came from.",
+  VERIFY: "Checking every claim against its source.",
+  LABEL: "Marking each claim supported, weak or conflicting.",
+  WRITE_SECTION: "Writing the report, with a citation on every line.",
+  ASSEMBLE: "Putting the sections together.",
+};
+
+function currentStage(run: Run) {
+  const steps = run.steps ?? [];
+  return STAGES.find(({ kind }) => {
+    const mine = steps.filter((x) => x.kind === kind);
+    return mine.length === 0 || mine.some((x) => x.status !== "DONE" && x.status !== "SKIPPED");
+  });
+}
+
+function mascotState(run: Run, stage?: string): FrogMascotState {
+  switch (run.status) {
+    case "COMPLETED":
+      return "done";
+    case "FAILED":
+      return "limit";
+    case "RUNNING":
+      return (stage ? LOOK[stage] : undefined) ?? "working";
+    case "PLANNING":
+      return "thinking";
+    default:
+      return "idle";
+  }
+}
+
+/** The header: topic, what is happening now, a large progress figure, and the frog showing the run's mood. */
+function LiveHero({ run, progress, live, active, events }: { run: Run; progress: number; live: boolean; active: boolean; events: RunEvent[] }) {
+  const s = STATUS[run.status ?? "RUNNING"];
+  const stage = currentStage(run);
+  const doneStages = STAGES.filter(({ kind }) => {
+    const mine = (run.steps ?? []).filter((x) => x.kind === kind);
+    return mine.length > 0 && mine.every((x) => x.status === "DONE" || x.status === "SKIPPED");
+  }).length;
+  const line =
+    run.status === "COMPLETED" ? "Report ready" :
+    run.status === "FAILED" ? "A step failed" :
+    run.status === "CANCELLED" ? "Nothing more will be added" :
+    run.status === "PAUSED" ? "Waiting to continue" :
+    stage ? DOING[stage.kind] : "Working";
+  const mood = mascotState(run, stage?.kind);
+  return (
+    <header className="relative isolate overflow-hidden rounded-2xl border border-border bg-surface">
+      <Image
+        src="/landing/read-2.jpg"
+        alt=""
+        fill
+        priority
+        sizes="(min-width: 1024px) 1152px, 100vw"
+        className="-z-20 object-cover opacity-60"
+      />
+      <div aria-hidden className="live-hero-fade absolute inset-0 -z-10" />
+      <div className="grid items-center gap-6 p-6 md:grid-cols-[minmax(0,1fr)_20rem] md:p-10">
+        <div className="min-w-0">
+          <Overline>Research</Overline>
+          <h1 className="mt-3 max-w-[30ch] text-balance text-heading-lg font-semibold lg:text-display-lg">{run.topic}</h1>
+          <div className="mt-4 flex flex-wrap items-center gap-3">
+            <Badge className={s.tone}>
+              <s.Icon aria-hidden className={cn(run.status === "RUNNING" && "animate-spin")} /> {s.label}
+            </Badge>
+            {active && (
+              <span className="inline-flex items-center gap-1.5 text-caption text-subtle-foreground">
+                <span aria-hidden className={cn("size-2 rounded-full", live ? "bg-primary motion-safe:animate-pulse" : "bg-border-strong")} />
+                {live ? "Live" : "Reconnecting…"}
+              </span>
+            )}
+            {run.status === "PAUSED" && run.pauseReason && run.pauseReason !== "USER" && (
+              <span className="text-body-sm text-muted-foreground">
+                The service is busy right now. It resumes on its own
+                {run.resumeAt ? ` at ${new Date(run.resumeAt).toLocaleTimeString()}` : ""}.
+              </span>
+            )}
+          </div>
+
+          <div className="mt-8 flex items-end gap-5">
+            <p className="tabular font-display text-display-xl font-semibold leading-none md:text-display-2xl" aria-hidden>
+              {progress}
+              <span className="text-heading-lg text-muted-foreground">%</span>
+            </p>
+            <div className="min-w-0 pb-1">
+              <p className="text-body font-medium" aria-live="polite">{line}</p>
+              <p className="tabular text-caption text-subtle-foreground">
+                Stage {Math.min(doneStages + (run.status === "COMPLETED" ? 0 : 1), STAGES.length)} of {STAGES.length}
+              </p>
+            </div>
+          </div>
+          <ol className="mt-4 grid grid-cols-9 gap-1" aria-label="Stages">
+            {STAGES.map(({ kind, label }, i) => (
+              <li
+                key={kind}
+                title={label}
+                className={cn(
+                  "h-1.5 rounded-full transition-colors duration-500",
+                  i < doneStages ? "bg-primary" : stage?.kind === kind && active ? "bg-primary/45 motion-safe:animate-pulse" : "bg-surface-2",
+                )}
+              >
+                <span className="sr-only">{label}</span>
+              </li>
+            ))}
+          </ol>
+          <RunControls run={run} />
+        </div>
+
+        <div className="order-first flex flex-row-reverse items-start gap-3 md:order-none md:flex-col md:items-stretch md:gap-2">
+          <ThoughtCloud
+            id={run.status === "RUNNING" && stage ? stage.kind : (run.status ?? "")}
+            title={line}
+            text={
+              run.status === "RUNNING" && stage ? SAYS[stage.kind] :
+              run.status === "COMPLETED" ? "Done. Opening your report." :
+              run.status === "FAILED" ? "Something went wrong. You can retry the step." :
+              run.status === "PAUSED" ? "Taking a break. Press Resume when you are ready." :
+              "This research was stopped."
+            }
+            events={events}
+          />
+          <div className="relative w-24 shrink-0 md:mx-auto md:w-40">
+            <div aria-hidden className="live-hero-glow absolute -inset-6 -z-10" />
+            <FrogMascot state={mood} label={`Anveshan: ${line}`} followPointer />
+          </div>
+        </div>
+      </div>
+    </header>
+  );
+}
+
+/** Pause, Resume, Stop and Retry: what the user can do while the research runs. */
+function RunControls({ run }: { run: Run }) {
   const action = useRunAction(run.id!);
   const retry = useRetryStep(run.id!);
   const [confirmStop, setConfirmStop] = useState(false);
@@ -178,48 +318,7 @@ function StepsPanel({ run, progress }: { run: Run; progress: number }) {
   const failed = steps.filter((x) => x.status === "FAILED");
   const active = run.status === "RUNNING" || run.status === "PAUSED";
   return (
-    <section aria-labelledby="steps" className="rounded-lg border border-border bg-surface p-4">
-      <h2 id="steps" className="text-heading-sm font-semibold">
-        Steps
-      </h2>
-      <ol className="mt-3 space-y-2">
-        {STAGES.map(({ kind, label }) => {
-          const mine = steps.filter((x) => x.kind === kind);
-          const done = mine.filter((x) => x.status === "DONE" || x.status === "SKIPPED").length;
-          const state = mine.length === 0 ? "todo" : mine.some((x) => x.status === "FAILED") ? "failed"
-            : done === mine.length ? "done" : mine.some((x) => x.status === "RUNNING") ? "running" : "waiting";
-          return (
-            <li key={kind} className="flex items-center justify-between gap-2 text-body-sm">
-              <span className="flex items-center gap-2">
-                <StageIcon state={state} />
-                {label}
-              </span>
-              {mine.length > 1 && (
-                <span className="tabular text-caption text-subtle-foreground">
-                  {done}/{mine.length}
-                </span>
-              )}
-            </li>
-          );
-        })}
-      </ol>
-      <div className="mt-4">
-        <div className="flex justify-between text-caption text-muted-foreground">
-          <span>Progress</span>
-          <span className="tabular">{progress}%</span>
-        </div>
-        <div
-          className="mt-2 h-2 overflow-hidden rounded-full bg-surface-2"
-          role="progressbar"
-          aria-label="Research progress"
-          aria-valuemin={0}
-          aria-valuemax={100}
-          aria-valuenow={progress}
-        >
-          <div className="h-full bg-primary transition-[width] duration-300" style={{ width: `${progress}%` }} />
-        </div>
-      </div>
-
+    <div className="mt-6">
       {failed.filter((f) => f.kind !== "PLAN").map((f) => (
         <div key={f.id} className="mt-4 rounded-md border border-danger/40 bg-danger-soft p-3 text-body-sm">
           <p className="flex items-start gap-2">
@@ -238,25 +337,25 @@ function StepsPanel({ run, progress }: { run: Run; progress: number }) {
       )}
 
       {active && (
-        <div className="mt-4 space-y-2">
+        <div className="flex flex-wrap items-start gap-2">
           {run.status === "RUNNING" ? (
-            <Button className="w-full" variant="secondary" disabled={action.isPending} onClick={() => action.mutate("pause")}>
+            <Button variant="secondary" disabled={action.isPending} onClick={() => action.mutate("pause")}>
               <Pause aria-hidden /> Pause
             </Button>
           ) : (
-            <Button className="w-full" variant="primary" disabled={action.isPending} onClick={() => action.mutate("resume")}>
+            <Button variant="primary" disabled={action.isPending} onClick={() => action.mutate("resume")}>
               <Play aria-hidden /> Resume
             </Button>
           )}
           {run.status === "RUNNING" && action.isSuccess && action.variables === "pause" && (
-            <p className="text-caption text-subtle-foreground">Pausing after the current step…</p>
+            <p className="w-full text-caption text-subtle-foreground">Pausing after the current step…</p>
           )}
           {!confirmStop ? (
-            <Button className="w-full" variant="danger" disabled={action.isPending} onClick={() => setConfirmStop(true)}>
+            <Button variant="danger" disabled={action.isPending} onClick={() => setConfirmStop(true)}>
               <Square aria-hidden /> Stop
             </Button>
           ) : (
-            <div role="alertdialog" aria-label="Stop this research?" className="rounded-md border border-border-strong p-3">
+            <div role="alertdialog" aria-label="Stop this research?" className="glass-strong rounded-xl border border-border-strong p-3">
               <p className="text-body-sm">Stop this research? You can still see what was found.</p>
               <div className="mt-2 flex gap-2">
                 <Button size="sm" variant="danger" onClick={() => { action.mutate("cancel"); setConfirmStop(false); }}>
@@ -269,19 +368,12 @@ function StepsPanel({ run, progress }: { run: Run; progress: number }) {
             </div>
           )}
           {action.isError && (
-            <p className="text-caption text-danger">{action.error instanceof ApiError ? action.error.message : "Couldn't do that."}</p>
+            <p className="w-full text-caption text-danger">{action.error instanceof ApiError ? action.error.message : "Couldn't do that."}</p>
           )}
         </div>
       )}
-    </section>
+    </div>
   );
-}
-
-function StageIcon({ state }: { state: string }) {
-  if (state === "done") return <CircleCheck aria-label="done" className="size-4 text-primary" />;
-  if (state === "running") return <LoaderCircle aria-label="running" className="size-4 animate-spin text-primary" />;
-  if (state === "failed") return <CircleAlert aria-label="failed" className="size-4 text-danger" />;
-  return <CircleDashed aria-label={state === "waiting" ? "waiting" : "not started"} className="size-4 text-subtle-foreground" />;
 }
 
 function NowPanel({
@@ -301,13 +393,14 @@ function NowPanel({
   const conflicts = events.filter((e) => e.type === "conflict.found");
   const used = sources.filter((s) => s.status === "USED").length;
   return (
-    <section aria-labelledby="now" className="rounded-lg border border-border bg-surface p-4">
+    <section aria-labelledby="now" className="rounded-2xl border border-border bg-surface p-5">
       <h2 id="now" className="text-heading-sm font-semibold">
         Now
       </h2>
       <p className="mt-1 text-body-sm text-muted-foreground">
         {loading ? "Loading sources…" : sources.length === 0 ? "Sources appear here as they are read." : `${used} sources in use`}
       </p>
+      {sources.length === 0 && active && <Waiting rows={3} />}
       <ul className="mt-3 divide-y divide-border">
         {sources.map((s) => {
           const skipped = s.status === "REJECTED_BY_USER";
@@ -376,38 +469,6 @@ function NowPanel({
   );
 }
 
-function LogPanel({ events }: { events: RunEvent[] }) {
-  const logs = useMemo(() => events.filter((e) => e.type === "log" && e.data.message), [events]);
-  const end = useRef<HTMLLIElement>(null);
-  useEffect(() => end.current?.scrollIntoView({ block: "nearest" }), [logs.length]);
-  return (
-    <section aria-labelledby="log" className="rounded-lg border border-border bg-surface p-4">
-      <h2 id="log" className="text-heading-sm font-semibold">
-        Log
-      </h2>
-      {logs.length === 0 ? (
-        <p className="mt-2 text-body-sm text-muted-foreground">What Anveshan does shows up here.</p>
-      ) : (
-        <ol className="mt-3 max-h-[28rem] space-y-2 overflow-y-auto pr-1" aria-live="polite" data-testid="live-log">
-          {logs.map((e, i) => {
-            const warn = e.data.level === "WARN";
-            return (
-              <li key={e.id} ref={i === logs.length - 1 ? end : undefined} className="flex items-start gap-2 text-body-sm">
-                {warn ? (
-                  <TriangleAlert aria-label="warning" className="mt-0.5 size-3.5 shrink-0 text-trust-weak" />
-                ) : (
-                  <Info aria-hidden className="mt-0.5 size-3.5 shrink-0 text-subtle-foreground" />
-                )}
-                <span className={warn ? "text-foreground" : "text-muted-foreground"}>{String(e.data.message)}</span>
-              </li>
-            );
-          })}
-        </ol>
-      )}
-    </section>
-  );
-}
-
 /**
  * A failed run says why in plain words. A failed PLAN can't be retried in place (no FAILED → PLANNING), so
  * "Start again" creates a new run with the same topic and options (a fresh Idempotency-Key per click).
@@ -449,5 +510,65 @@ function FailedNotice({ run }: { run: Run }) {
         </Alert>
       )}
     </>
+  );
+}
+
+/** Soft placeholder rows while the first sources and log lines are on their way. */
+function Waiting({ rows, short = false }: { rows: number; short?: boolean }) {
+  return (
+    <div aria-hidden className="mt-4 space-y-4">
+      {Array.from({ length: rows }, (_, i) => (
+        <div key={i} className="space-y-2" style={{ opacity: 1 - i * 0.22 }}>
+          <Skeleton className={cn("h-3.5 rounded-full", short ? "w-11/12" : "w-3/4")} />
+          {!short && <Skeleton className="h-3 w-1/2 rounded-full" />}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/**
+ * The frog's thought cloud: what he is doing now, and his latest thought (the newest log line), which
+ * fades in each time a new one arrives. Nothing else: the frog's look tells the rest.
+ */
+function ThoughtCloud({ id, title, text, events }: { id: string; title: string; text?: string; events: RunEvent[] }) {
+  const reduce = useReducedMotion();
+  const thought = useMemo(() => events.filter((e) => e.type === "log" && e.data.message).at(-1), [events]);
+  const fade = {
+    initial: reduce ? false : ({ opacity: 0, y: 6 } as const),
+    animate: { opacity: 1, y: 0 },
+    exit: reduce ? { opacity: 0 } : { opacity: 0, y: -4 },
+    transition: { duration: 0.3, ease: [0.2, 0, 0, 1] as const },
+  };
+  return (
+    <section
+      aria-label="What Anveshan is thinking"
+      className="glass-strong relative min-w-0 flex-1 rounded-3xl border border-border p-4 shadow-lg md:flex-none"
+    >
+      <AnimatePresence mode="wait" initial={false}>
+        <motion.div key={id} {...fade}>
+          <p className="text-caption font-semibold text-primary">{title}</p>
+          {text && <p className="mt-0.5 text-body-sm text-foreground">{text}</p>}
+        </motion.div>
+      </AnimatePresence>
+      {thought && (
+        <div className="mt-2 min-h-10" aria-live="polite" data-testid="live-log">
+          <AnimatePresence mode="wait" initial={false}>
+            <motion.p
+              key={thought.id}
+              {...fade}
+              className={cn(
+                "line-clamp-2 text-caption italic",
+                thought.data.level === "WARN" ? "text-trust-weak" : "text-muted-foreground",
+              )}
+            >
+              “{String(thought.data.message)}”
+            </motion.p>
+          </AnimatePresence>
+        </div>
+      )}
+      <span aria-hidden className="glass-strong absolute -left-2 top-6 size-3 rounded-full border border-border md:left-1/2 md:top-auto md:-bottom-2.5" />
+      <span aria-hidden className="glass-strong absolute -left-4 top-9 size-1.5 rounded-full border border-border md:left-[54%] md:top-auto md:-bottom-5" />
+    </section>
   );
 }
