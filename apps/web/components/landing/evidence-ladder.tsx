@@ -15,7 +15,7 @@ export function EvidenceLadder() {
           <span className="font-mono text-caption text-muted-foreground tabular md:col-span-1">0{i + 1}</span>
           <div className="md:col-span-4">
             <p className="text-heading-sm font-semibold">{r.name}</p>
-            <p className="mt-1 text-body-sm text-muted-foreground">{r.body}</p>
+            <p className="mt-1 fs-label text-muted-foreground">{r.body}</p>
           </div>
           <div aria-hidden className="h-1 bg-surface-2 md:col-span-7">
             <div className={`h-1 bg-foreground ${r.width}`} />

@@ -1,6 +1,6 @@
 "use client";
 
-import { Search } from "lucide-react";
+import { IconSearch } from "@/components/landing/v2/icons";
 import { AnimatePresence, motion, MotionConfig } from "motion/react";
 import { useEffect, useState } from "react";
 
@@ -21,9 +21,9 @@ export function HeroTyper() {
   }, []);
   return (
     <MotionConfig reducedMotion="user">
-      <div className="relative flex h-16 items-center gap-3 overflow-hidden rounded-xl border border-border-strong bg-surface pl-5 pr-2 shadow-card">
-        <Search aria-hidden className="size-5 shrink-0 text-subtle-foreground" />
-        <div className="relative h-7 flex-1 overflow-hidden text-left text-body-lg text-muted-foreground">
+      <div className="relative flex h-16 items-center gap-3 overflow-hidden glass-strong rounded-2xl pl-5 pr-2">
+        <IconSearch className="size-5 shrink-0 text-subtle-foreground" />
+        <div className="relative h-7 flex-1 overflow-hidden text-left fs-body text-muted-foreground">
           <AnimatePresence mode="wait">
             <motion.span
               key={i}
@@ -37,7 +37,7 @@ export function HeroTyper() {
             </motion.span>
           </AnimatePresence>
         </div>
-        <span className="hidden h-12 items-center rounded-lg bg-inverse px-5 text-body font-semibold text-inverse-foreground sm:inline-flex">
+        <span className="hidden h-12 items-center rounded-lg bg-inverse px-5 fs-body font-semibold text-inverse-foreground sm:inline-flex">
           Find out
         </span>
       </div>
