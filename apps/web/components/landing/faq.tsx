@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronDown } from "lucide-react";
+import { IconChevron } from "@/components/landing/v2/icons";
 import { useState } from "react";
 
 import { cn } from "@/lib/utils";
@@ -24,13 +24,13 @@ export function Faq() {
             type="button"
             aria-expanded={open === i}
             onClick={() => setOpen(open === i ? -1 : i)}
-            className="flex w-full items-center justify-between gap-4 px-6 py-5 text-left text-body-lg font-semibold hover:bg-surface-2"
+            className="mi flex w-full items-center justify-between gap-4 px-6 py-5 text-left fs-body font-semibold hover:bg-surface-2"
           >
             {q}
-            <ChevronDown aria-hidden className={cn("size-5 shrink-0 transition-transform duration-300", open === i && "rotate-180")} />
+            <IconChevron className={cn("size-5 shrink-0 transition-transform duration-300", open === i && "rotate-180")} />
           </button>
           <div className={cn("grid transition-[grid-template-rows] duration-300 ease-standard", open === i ? "grid-rows-[1fr]" : "grid-rows-[0fr]")}>
-            <p className="overflow-hidden px-6 text-body text-muted-foreground">
+            <p className="overflow-hidden px-6 fs-body text-muted-foreground">
               <span className="block pb-5">{a}</span>
             </p>
           </div>
