@@ -383,3 +383,12 @@ html { --font-accent: var(--font-display-face), Georgia, serif; }
 
 /* Darkens a photo under light text (landing "How it works" panels). */
 .landing .photo-scrim { background: linear-gradient(to bottom, rgb(0 0 0 / 0.72), rgb(0 0 0 / 0.35) 45%, rgb(0 0 0 / 0.15)); }
+
+/* Home page: no visible scrollbar (scrolling still works with wheel, touch and keyboard). */
+html:has(.landing) { scrollbar-width: none; }
+html:has(.landing)::-webkit-scrollbar { display: none; }
+
+/* Live research room header: a library photo that fades into the card, and a soft light behind the frog. */
+.live-hero-fade { background: linear-gradient(to right, var(--surface) 30%, color-mix(in oklab, var(--surface) 78%, transparent) 58%, color-mix(in oklab, var(--surface) 20%, transparent)); }
+@media (max-width: 767px) { .live-hero-fade { background: linear-gradient(to top, var(--surface) 45%, color-mix(in oklab, var(--surface) 70%, transparent)); } }
+.live-hero-glow { background: radial-gradient(closest-side, color-mix(in oklab, var(--primary) 22%, transparent), transparent); }

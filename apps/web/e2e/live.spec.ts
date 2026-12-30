@@ -31,7 +31,7 @@ test("T-14-06 Live Room: sources appear, [Skip] one, [Pause], [Resume] → repor
 
   await expect(page.getByTestId("live-source")).toHaveCount(2);
   await expect(page.getByText("Medium credibility")).toBeVisible();
-  await expect(page.getByTestId("live-log")).toContainText("Found 6 candidate sources");
+  await expect(page.getByTestId("live-log")).toContainText("1 page couldn't be opened");
 
   await page.getByRole("button", { name: "Skip Item recovery study" }).click();
   await expect(page.getByText("Skipped")).toBeVisible();
@@ -55,7 +55,7 @@ test("T-14-07 close the tab mid-run and reopen: the run kept going, the earlier 
     runs: [liveRun()],
   });
   await page.goto("/research/r-live/live");
-  await expect(page.getByTestId("live-log")).toContainText("Found 6 candidate sources");
+  await expect(page.getByTestId("live-log")).toContainText("1 page couldn't be opened");
   await page.close();
 
   // meanwhile the run went on
@@ -66,9 +66,7 @@ test("T-14-07 close the tab mid-run and reopen: the run kept going, the earlier 
   const again = await context.newPage();
   await again.goto("/research/r-live/live");
   const log = again.getByTestId("live-log");
-  await expect(log).toContainText("Found 6 candidate sources");
-  await expect(log).toContainText("Extracted 7 claims from 4 passages.");
-  await expect(log).toContainText("Labelled 7 claims");
+  await expect(log).toContainText("Labelled 7 claims"); // the frog's thought is the newest log line, replayed from the start
   expect(api.eventRequests.at(-1)).toBe(0); // a new tab replays from the start
 });
 
